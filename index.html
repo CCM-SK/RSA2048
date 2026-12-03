@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="An interactive, browser-only RSA-2048 and RSA-OAEP learning lab.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>RSA Lab — Interactive RSA-2048 Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #111c2d;
+      --panel-2: #172438;
+      --panel-3: #1c2b42;
+      --line: #2a3a52;
+      --text: #edf3fb;
+      --muted: #9aabc1;
+      --subtle: #71839b;
+      --accent: #6ee7c2;
+      --accent-2: #6ba8ff;
+      --violet: #c1a0ff;
+      --amber: #f2c879;
+      --red: #ff8e9b;
+      --green: #81dfb5;
+      --shadow: 0 18px 50px rgba(0,0,0,.24);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% -10%, rgba(74,132,205,.18), transparent 34rem),
+        radial-gradient(ellipse at 92% 10%, rgba(96,216,184,.08), transparent 30rem),
+        var(--bg);
+      line-height: 1.55;
+    }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    a { color: #9dc5ff; }
+    .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 22px 0 18px; border-bottom: 1px solid rgba(148,166,190,.15);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 760; letter-spacing: -.03em; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+      color: #081b1a; background: linear-gradient(145deg, #8cf0d0, #58b6a7);
+      box-shadow: 0 8px 24px rgba(88,182,167,.18); font-size: 19px;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .16em; font-weight: 700; margin-top: -3px; }
+    .top-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+      border: 1px solid rgba(110,231,194,.25); border-radius: 999px;
+      background: rgba(110,231,194,.08); color: #a7f0d7; white-space: nowrap;
+      font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(110,231,194,.12); }
+    .hero { padding: 43px 0 25px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 26px; align-items: end; }
+    .eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 9px 0 10px; font-size: clamp(32px, 5vw, 52px); line-height: 1.04; letter-spacing: -.055em; }
+    .hero p { color: var(--muted); max-width: 690px; margin: 0; font-size: 15px; }
+    .hero-stats { display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+    .stat { min-width: 112px; padding: 12px 14px; border: 1px solid var(--line); background: rgba(17,28,45,.68); border-radius: 13px; }
+    .stat strong { display: block; font-size: 18px; letter-spacing: -.03em; }
+    .stat span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+    .notice {
+      border: 1px solid rgba(107,168,255,.25); background: rgba(107,168,255,.075); color: #c6dcff;
+      padding: 12px 14px; border-radius: 12px; font-size: 12px; margin: 6px 0 22px;
+    }
+    .notice strong { color: #e4efff; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; }
+    .tab {
+      border: 0; color: var(--muted); background: transparent; padding: 13px 15px 12px;
+      border-bottom: 2px solid transparent; white-space: nowrap; font-size: 13px; font-weight: 700;
+    }
+    .tab:hover { color: var(--text); }
+    .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+    .panel[hidden] { display: none; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0,1.08fr) minmax(310px,.92fr); gap: 16px; }
+    .card {
+      background: linear-gradient(180deg, rgba(20,32,51,.96), rgba(15,26,42,.96));
+      border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 19px 13px; }
+    .card-head h2, .card-head h3 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .card-body { padding: 0 19px 19px; }
+    .section-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; display: block; margin: 0 0 8px; }
+    textarea {
+      width: 100%; min-height: 112px; resize: vertical; color: var(--text); background: #0a1423;
+      border: 1px solid #334760; border-radius: 11px; padding: 13px 14px; outline: none;
+      line-height: 1.6; font-size: 14px;
+    }
+    textarea:focus, input:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(107,168,255,.12); }
+    .input-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .byte-count { font-variant-numeric: tabular-nums; }
+    .byte-count.over { color: var(--red); }
+    .button-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 15px; }
+    .btn {
+      display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 39px;
+      padding: 9px 14px; border-radius: 10px; border: 1px solid #3b506b; color: var(--text);
+      background: #20324a; font-size: 12px; font-weight: 750; transition: .15s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #6984a6; background: #293d59; }
+    .btn.primary { color: #071d19; border-color: #6ee7c2; background: linear-gradient(135deg,#83efd0,#57c2a8); }
+    .btn.primary:hover:not(:disabled) { background: #9af4dc; }
+    .btn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+    .btn.small { min-height: 30px; padding: 5px 9px; font-size: 10px; }
+    .btn.danger { color: #ffc0c7; border-color: rgba(255,142,155,.3); background: rgba(255,142,155,.07); }
+    .key-card { min-height: 100%; }
+    .key-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .key-status .status-light { width: 8px; height: 8px; border-radius: 50%; background: #65768c; }
+    .key-status.ready { color: #a7f0d7; }
+    .key-status.ready .status-light { background: var(--accent); box-shadow: 0 0 0 4px rgba(110,231,194,.1); }
+    .key-specs { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin: 15px 0; }
+    .spec { padding: 10px 11px; background: rgba(5,14,25,.5); border: 1px solid rgba(68,88,114,.45); border-radius: 10px; }
+    .spec span { display: block; color: var(--muted); font-size: 10px; }
+    .spec strong { display: block; margin-top: 3px; font-size: 13px; }
+    .key-value { margin-top: 11px; }
+    .value-head { display: flex; justify-content: space-between; align-items: center; gap: 9px; margin-bottom: 6px; }
+    .value-box, pre.value-box {
+      width: 100%; margin: 0; padding: 10px 11px; border: 1px solid rgba(68,88,114,.5); border-radius: 9px;
+      background: #0a1423; color: #b7c8de; font: 10px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere; max-height: 100px; overflow: auto;
+    }
+    .muted-note { color: var(--muted); font-size: 11px; margin: 11px 0 0; }
+    .output-card { margin-top: 16px; }
+    .output-tabs { display: flex; gap: 4px; background: #0b1626; padding: 4px; border: 1px solid var(--line); border-radius: 9px; }
+    .output-tab { border: 0; color: var(--muted); background: transparent; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 750; }
+    .output-tab[aria-pressed="true"] { color: var(--text); background: #273951; }
+    .output-box { min-height: 92px; max-height: 190px; overflow: auto; padding: 13px; background: #091321; border: 1px solid #2c4059; border-radius: 10px; color: #b9d1f2; font: 10px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .empty-output { color: #6f839d; font-family: inherit; }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 13px; }
+    .result-tile { padding: 12px; border-radius: 11px; border: 1px solid var(--line); background: rgba(6,16,29,.45); min-width: 0; }
+    .result-tile h4 { margin: 0 0 6px; font-size: 11px; }
+    .result-tile p { margin: 0; color: var(--muted); font-size: 10px; }
+    .success-text { color: var(--green) !important; }
+    .warning-text { color: var(--amber) !important; }
+    .error-text { color: var(--red) !important; }
+    .callout { padding: 12px 13px; border-radius: 10px; background: rgba(242,200,121,.07); border: 1px solid rgba(242,200,121,.22); color: #e8d1a2; font-size: 11px; margin-top: 14px; }
+    .callout strong { color: #ffe2a8; }
+    .subheading { margin: 24px 0 11px; font-size: 17px; letter-spacing: -.03em; }
+    .intro { color: var(--muted); font-size: 13px; max-width: 800px; margin: 0 0 17px; }
+    .byte-panel { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #0a1423; }
+    .byte-grid { display: grid; gap: 5px; }
+    .byte-row { display: grid; grid-template-columns: 48px minmax(0,1fr) minmax(0,.55fr); gap: 10px; align-items: start; font: 10px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .byte-offset { color: #7389a5; }
+    .byte-hex { color: #a9c8fb; overflow-wrap: anywhere; }
+    .byte-ascii { color: #8fdbbf; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .legend { display: flex; gap: 15px; flex-wrap: wrap; color: var(--muted); font-size: 10px; margin-bottom: 10px; }
+    .legend span::before { content: ""; width: 7px; height: 7px; display: inline-block; border-radius: 2px; margin-right: 6px; background: var(--accent-2); }
+    .legend span:last-child::before { background: var(--accent); }
+    .oaep-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 13px 0; }
+    .flow-block { padding: 12px; border-radius: 11px; border: 1px solid var(--line); background: rgba(7,17,30,.55); }
+    .flow-block .flow-title { font-size: 11px; font-weight: 800; margin-bottom: 5px; }
+    .flow-block p { margin: 0; color: var(--muted); font-size: 10px; }
+    .flow-bar { display: flex; overflow: hidden; border-radius: 8px; min-height: 40px; margin-top: 10px; border: 1px solid rgba(255,255,255,.08); }
+    .flow-segment { display: grid; place-items: center; padding: 5px; font-size: 9px; font-weight: 750; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+    .seg-hash { background: rgba(107,168,255,.25); color: #c8dcff; flex: 32 0 0; }
+    .seg-pad { background: rgba(193,160,255,.2); color: #ddccff; flex: 1 1 0; }
+    .seg-sep { background: rgba(242,200,121,.25); color: #ffe1a5; flex: 1 0 9px; }
+    .seg-msg { background: rgba(110,231,194,.22); color: #b7f6df; flex: 1 1 0; }
+    .code-line { padding: 10px 12px; border: 1px solid var(--line); background: #091321; color: #b8d5fa; border-radius: 9px; overflow-x: auto; font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .math-layout { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 16px; }
+    .math-input { width: 100%; color: var(--text); background: #091321; border: 1px solid #334760; border-radius: 9px; padding: 10px 11px; outline: 0; }
+    .math-result { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 13px; }
+    .math-result .spec strong { font-family: ui-monospace, monospace; font-size: 15px; }
+    .steps { display: grid; gap: 6px; margin-top: 10px; }
+    .step-row { display: grid; grid-template-columns: 48px 45px minmax(0,1fr) minmax(0,1fr); gap: 8px; padding: 8px 9px; border-radius: 8px; background: rgba(6,16,29,.55); border: 1px solid rgba(68,88,114,.35); font: 10px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .step-row.header { color: var(--muted); font-family: inherit; font-weight: 750; background: transparent; border: 0; padding-bottom: 2px; }
+    .step-row span { overflow-wrap: anywhere; }
+    .footer { margin: 35px 0 24px; padding: 17px 0 0; border-top: 1px solid rgba(148,166,190,.15); display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; color: var(--subtle); font-size: 10px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s ease; z-index: 20; padding: 10px 14px; border-radius: 10px; color: #062018; background: #88ebc8; font-size: 12px; font-weight: 800; box-shadow: var(--shadow); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .spinner { width: 13px; height: 13px; border: 2px solid rgba(0,0,0,.25); border-top-color: #071d19; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; align-items: start; }
+      .hero-stats { justify-content: flex-start; }
+      .grid-2, .math-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 22px, 1180px); }
+      .topbar { padding-top: 15px; }
+      .top-meta .pill { font-size: 9px; }
+      .top-meta > span:last-child { display: none; }
+      .hero { padding-top: 30px; }
+      .stat { min-width: 0; flex: 1; }
+      .stat strong { font-size: 15px; }
+      .card-head { padding: 15px 14px 11px; }
+      .card-body { padding: 0 14px 15px; }
+      .result-grid, .oaep-flow { grid-template-columns: 1fr; }
+      .math-result { grid-template-columns: repeat(2,1fr); }
+      .byte-row { grid-template-columns: 37px minmax(0,1fr); }
+      .byte-ascii { grid-column: 2; }
+      .step-row { grid-template-columns: 35px 30px minmax(0,1fr) minmax(0,1fr); gap: 5px; font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌘</div>
+        <div>RSA LAB<small>INTERACTIVE CRYPTOGRAPHY</small></div>
+      </div>
+      <div class="top-meta">
+        <span class="pill"><span class="dot"></span> LOCAL BROWSER SESSION</span>
+        <span>v1.0 · No dependencies</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Public-key cryptography, made visible</div>
+        <h1>Explore RSA-2048.</h1>
+        <p>Generate a real RSA key pair, encrypt a message with RSA-OAEP and SHA-256, inspect the bytes, and follow the mathematics behind the transformation.</p>
+      </div>
+      <div class="hero-stats" aria-label="Configuration">
+        <div class="stat"><strong>2048-bit</strong><span>RSA modulus</span></div>
+        <div class="stat"><strong>OAEP</strong><span>Padding scheme</span></div>
+        <div class="stat"><strong>SHA-256</strong><span>Hash function</span></div>
+      </div>
+    </section>
+
+    <div class="notice" role="note">
+      <strong>Learning tool, not a production encryption service.</strong> Everything runs in this browser tab. No message or key is sent to a server. The private key is non-exportable and is cleared when you reload or close the page.
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="RSA Lab sections">
+      <button class="tab" id="tab-encrypt" role="tab" aria-selected="true" aria-controls="panel-encrypt" data-tab="encrypt">01 &nbsp; RSA-2048 Lab</button>
+      <button class="tab" id="tab-underhood" role="tab" aria-selected="false" aria-controls="panel-underhood" data-tab="underhood">02 &nbsp; Under the Hood</button>
+      <button class="tab" id="tab-math" role="tab" aria-selected="false" aria-controls="panel-math" data-tab="math">03 &nbsp; RSA Mathematics</button>
+    </nav>
+
+    <main>
+      <section class="panel" id="panel-encrypt" role="tabpanel" aria-labelledby="tab-encrypt">
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <div><h2>Message composer</h2><p>Enter text to see its UTF-8 bytes and encrypt it.</p></div>
+              <span class="pill">PLAINTEXT</span>
+            </div>
+            <div class="card-body">
+              <label class="section-label" for="messageInput">Your message</label>
+              <textarea id="messageInput" spellcheck="false" aria-describedby="messageHelp">Hello, RSA!</textarea>
+              <div class="input-meta">
+                <span id="messageHelp">UTF-8 encoding · Maximum 190 bytes</span>
+                <span class="byte-count" id="byteCount">11 / 190 bytes</span>
+              </div>
+              <div class="button-row">
+                <button class="btn primary" id="encryptButton" disabled>Encrypt message <span aria-hidden="true">→</span></button>
+                <button class="btn" id="decryptButton" disabled>Decrypt ciphertext</button>
+              </div>
+              <div class="callout" id="messageLimitNote"><strong>Why 190 bytes?</strong> RSA-2048 produces a 256-byte ciphertext. With OAEP and SHA-256, the maximum plaintext size is 256 − 2×32 − 2 = 190 bytes.</div>
+              <div class="result-grid">
+                <div class="result-tile"><h4>Text encoding</h4><p>UTF-8 converts characters into bytes. Multi-byte characters (such as emoji) can use more than one byte.</p></div>
+                <div class="result-tile"><h4>OAEP randomness</h4><p>Encrypting the same message twice normally produces different ciphertexts because OAEP uses a fresh random seed.</p></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card key-card">
+            <div class="card-head">
+              <div><h2>RSA key pair</h2><p>Generate a new 2048-bit public/private key pair.</p></div>
+              <div class="key-status" id="keyStatus"><span class="status-light"></span><span id="keyStatusText">No key generated</span></div>
+            </div>
+            <div class="card-body">
+              <button class="btn primary" id="generateButton" style="width:100%">✦ Generate RSA-2048 key pair</button>
+              <div class="key-specs">
+                <div class="spec"><span>Algorithm</span><strong>RSA-OAEP</strong></div>
+                <div class="spec"><span>Modulus length</span><strong>2048 bits</strong></div>
+                <div class="spec"><span>Public exponent</span><strong>65537 (0x10001)</strong></div>
+                <div class="spec"><span>Digest</span><strong>SHA-256</strong></div>
+              </div>
+              <div class="key-value">
+                <div class="value-head"><span class="section-label" style="margin:0">Public modulus (n)</span><button class="btn ghost small" id="copyModulusButton" disabled>Copy</button></div>
+                <pre class="value-box" id="publicModulus">Generate a key pair to display the public modulus here.</pre>
+              </div>
+              <div class="key-value">
+                <div class="value-head"><span class="section-label" style="margin:0">Public exponent (e)</span><button class="btn ghost small" id="copyExponentButton" disabled>Copy</button></div>
+                <pre class="value-box" id="publicExponent">65537 (0x010001)</pre>
+              </div>
+              <p class="muted-note">The public key can be shared. The private key stays in browser memory as a non-exportable CryptoKey; this interface never displays or downloads it.</p>
+            </div>
+          </article>
+        </div>
+
+        <article class="card output-card">
+          <div class="card-head">
+            <div><h2>Encryption output</h2><p id="cipherContext">The actual ciphertext will appear here after encryption.</p></div>
+            <div class="output-tabs" aria-label="Ciphertext format">
+              <button class="output-tab" data-format="base64" aria-pressed="true">Base64</button>
+              <button class="output-tab" data-format="hex" aria-pressed="false">Hex</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="value-head"><span class="section-label" style="margin:0">Ciphertext · 256 bytes when encrypted</span><button class="btn ghost small" id="copyCipherButton" disabled>Copy output</button></div>
+            <pre class="output-box" id="cipherOutput"><span class="empty-output">No ciphertext yet. Generate a key pair, then encrypt your message.</span></pre>
+            <div class="result-grid">
+              <div class="result-tile"><h4>Decryption result</h4><p id="decryptOutput" aria-live="polite">Nothing decrypted yet.</p></div>
+              <div class="result-tile"><h4>Operation status</h4><p id="operationStatus" aria-live="polite">Waiting for a key pair.</p></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel" id="panel-underhood" role="tabpanel" aria-labelledby="tab-underhood" hidden>
+        <h2 class="subheading" style="margin-top:0">From characters to bytes</h2>
+        <p class="intro">This view updates as you edit the message in the RSA-2048 Lab tab. UTF-8 is the byte encoding used before the browser passes your message to RSA-OAEP.</p>
+        <article class="card">
+          <div class="card-head"><div><h3>Live UTF-8 byte explorer</h3><p>Hexadecimal bytes on the left, printable ASCII on the right.</p></div><span class="pill" id="byteExplorerCount">0 BYTES</span></div>
+          <div class="card-body">
+            <div class="legend"><span>Hex bytes</span><span>Printable ASCII</span></div>
+            <div class="byte-panel"><div class="byte-grid" id="byteGrid"><div class="empty-output">Type a message in the first tab to inspect its bytes.</div></div></div>
+            <p class="muted-note" id="byteExplorerNote">Showing all bytes.</p>
+          </div>
+        </article>
+
+        <h2 class="subheading">What OAEP adds before RSA</h2>
+        <p class="intro">RSA-OAEP does not apply the raw RSA operation directly to your text. It first encodes the message using a hash, padding, a delimiter and a fresh random seed.</p>
+        <article class="card">
+          <div class="card-head"><div><h3>OAEP encoded-message structure</h3><p>Illustration for a 2048-bit modulus and SHA-256.</p></div><span class="pill">256-BYTE BLOCK</span></div>
+          <div class="card-body">
+            <div class="flow-block">
+              <div class="flow-title">Data block (DB) · 223 bytes</div>
+              <p>The hash of the label (empty by default), zero padding, a 0x01 separator, then the message bytes.</p>
+              <div class="flow-bar" aria-label="OAEP data block layout">
+                <div class="flow-segment seg-hash">lHash<br>32 B</div>
+                <div class="flow-segment seg-pad" id="paddingSegment">PS<br>180 B</div>
+                <div class="flow-segment seg-sep">01</div>
+                <div class="flow-segment seg-msg" id="messageSegment">M<br>10 B</div>
+              </div>
+              <div class="input-meta"><span>lHash: 32 bytes</span><span>Padding string (PS): <strong id="psLength">180 bytes</strong></span><span>Message: <strong id="oaepMessageLength">10 bytes</strong></span></div>
+            </div>
+            <div class="oaep-flow">
+              <div class="flow-block"><div class="flow-title">Random seed · 32 bytes</div><p>A fresh cryptographically secure random seed is generated for each encryption.</p></div>
+              <div class="flow-block"><div class="flow-title">Mask generation · MGF1</div><p>MGF1 with SHA-256 derives masks for the data block and seed.</p></div>
+            </div>
+            <div class="code-line">DB = lHash || PS || 0x01 || M<br>maskedDB = DB XOR MGF1(seed, 223)<br>maskedSeed = seed XOR MGF1(maskedDB, 32)<br>EM = 0x00 || maskedSeed || maskedDB</div>
+            <div class="callout"><strong>Important implementation detail:</strong> The browser's native Web Crypto API performs OAEP encoding internally. It deliberately does not expose the random seed, masked data block or intermediate encoded message. This page shows the exact structure and live byte lengths, but does not invent or display fake intermediate values.</div>
+            <p class="muted-note" id="oaepValidity">Current message fits within the 190-byte OAEP limit.</p>
+          </div>
+        </article>
+
+        <h2 class="subheading">The RSA operation</h2>
+        <p class="intro">After OAEP encoding, RSA applies modular exponentiation with the public key. Decryption applies the private exponent and then OAEP decoding.</p>
+        <div class="grid-2">
+          <article class="card"><div class="card-head"><div><h3>Encrypt with the public key</h3><p>Anyone with the public key can encrypt a message.</p></div></div><div class="card-body"><div class="code-line">c = m<sup>e</sup> mod n</div><p class="muted-note">m is the OAEP-encoded message, e is the public exponent, n is the modulus and c is the ciphertext integer.</p></div></article>
+          <article class="card"><div class="card-head"><div><h3>Decrypt with the private key</h3><p>Only the matching private key can decrypt the ciphertext.</p></div></div><div class="card-body"><div class="code-line">m = c<sup>d</sup> mod n</div><p class="muted-note">The private exponent d recovers the encoded message. OAEP decoding then checks the padding and recovers the original bytes.</p></div></article>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-math" role="tabpanel" aria-labelledby="tab-math" hidden>
+        <h2 class="subheading" style="margin-top:0">RSA with small numbers</h2>
+        <p class="intro">Real RSA-2048 uses very large integers. This deliberately tiny example uses small primes so you can follow every modular-arithmetic step. These toy values are completely insecure and are not used by the RSA-2048 Lab.</p>
+        <div class="math-layout">
+          <article class="card">
+            <div class="card-head"><div><h3>Toy RSA key</h3><p>Small, fixed example values.</p></div><span class="pill">EDUCATIONAL ONLY</span></div>
+            <div class="card-body">
+              <div class="key-specs">
+                <div class="spec"><span>Prime p</span><strong>61</strong></div>
+                <div class="spec"><span>Prime q</span><strong>53</strong></div>
+                <div class="spec"><span>Modulus n = p × q</span><strong>3233</strong></div>
+                <div class="spec"><span>Totient φ(n)</span><strong>3120</strong></div>
+                <div class="spec"><span>Public exponent e</span><strong>17</strong></div>
+                <div class="spec"><span>Private exponent d</span><strong>2753</strong></div>
+              </div>
+              <label class="section-label" for="toyMessage">Message as an integer (0–3232)</label>
+              <input class="math-input" type="number" id="toyMessage" min="0" max="3232" step="1" value="65">
+              <div class="input-meta"><span>65 is the ASCII code for capital A.</span><span id="toyInputStatus">Valid input</span></div>
+              <div class="button-row"><button class="btn primary" id="toyCalculate">Run toy RSA calculation</button><button class="btn ghost" id="toyReset">Reset example</button></div>
+              <div class="callout">This tiny RSA example uses textbook RSA without OAEP. It exists only to make the arithmetic visible; never use textbook RSA or small keys to protect real data.</div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head"><div><h3>Calculation result</h3><p>Encrypt with e, then decrypt with d.</p></div></div>
+            <div class="card-body">
+              <div class="math-result">
+                <div class="spec"><span>Plaintext m</span><strong id="toyM">65</strong></div>
+                <div class="spec"><span>Ciphertext c</span><strong id="toyC">2790</strong></div>
+                <div class="spec"><span>Recovered m</span><strong id="toyRecovered">65</strong></div>
+              </div>
+              <h4 style="font-size:12px;margin:18px 0 6px">Encryption · square-and-multiply</h4>
+              <div class="code-line" id="toyEncryptFormula">65<sup>17</sup> mod 3233 = 2790</div>
+              <div class="steps" id="toyEncryptSteps" aria-label="Encryption exponentiation steps"></div>
+              <h4 style="font-size:12px;margin:18px 0 6px">Decryption</h4>
+              <div class="code-line" id="toyDecryptFormula">2790<sup>2753</sup> mod 3233 = 65</div>
+              <p class="muted-note">The square-and-multiply trace is a teaching view of modular exponentiation. The large RSA-2048 operation in the first tab is performed by the browser's cryptography implementation.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>RSA Lab · Runs locally in your browser · No external libraries or analytics</span>
+      <span>RSA-OAEP / SHA-256 · Web Crypto API</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      const MAX_PLAINTEXT_BYTES = 190;
+      const KEY_BYTES = 256;
+      const HASH_BYTES = 32;
+      const state = {
+        keyPair: null,
+        publicModulusHex: '',
+        ciphertext: null,
+        ciphertextBase64: '',
+        ciphertextHex: '',
+        outputFormat: 'base64',
+        lastEncryptedText: ''
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const messageInput = $('messageInput');
+      const generateButton = $('generateButton');
+      const encryptButton = $('encryptButton');
+      const decryptButton = $('decryptButton');
+      const cryptoAvailable = Boolean(window.isSecureContext && window.crypto && window.crypto.subtle);
+
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => toast.classList.remove('show'), 1700);
+      }
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(binary);
+      }
+
+      function base64UrlToBytes(value) {
+        const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
+        const binary = atob(padded);
+        return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      }
+
+      function setOperationStatus(message, kind = '') {
+        const target = $('operationStatus');
+        target.textContent = message;
+        target.className = kind;
+      }
+
+      function updateMessageViews() {
+        const bytes = encoder.encode(messageInput.value);
+        const count = bytes.length;
+        const countEl = $('byteCount');
+        countEl.textContent = `${count} / ${MAX_PLAINTEXT_BYTES} bytes`;
+        countEl.classList.toggle('over', count > MAX_PLAINTEXT_BYTES);
+        $('messageHelp').textContent = count > MAX_PLAINTEXT_BYTES
+          ? 'This message is too long for one RSA-OAEP operation.'
+          : 'UTF-8 encoding · Maximum 190 bytes';
+        encryptButton.disabled = !state.keyPair || count > MAX_PLAINTEXT_BYTES;
+        renderByteExplorer(bytes);
+        updateOaepLengths(count);
+        if (state.ciphertext && messageInput.value !== state.lastEncryptedText) {
+          $('cipherContext').textContent = 'Ciphertext belongs to the previously encrypted message. Encrypt again to update it.';
+        } else if (state.ciphertext) {
+          $('cipherContext').textContent = 'Encryption complete. This is the actual RSA-OAEP ciphertext generated in this browser.';
+        }
+      }
+
+      function renderByteExplorer(bytes) {
+        $('byteExplorerCount').textContent = `${bytes.length} BYTE${bytes.length === 1 ? '' : 'S'}`;
+        const grid = $('byteGrid');
+        grid.replaceChildren();
+        const shown = bytes.subarray(0, 192);
+        for (let offset = 0; offset < shown.length; offset += 16) {
+          const slice = shown.subarray(offset, Math.min(offset + 16, shown.length));
+          const row = document.createElement('div');
+          row.className = 'byte-row';
+          const index = document.createElement('span');
+          index.className = 'byte-offset';
+          index.textContent = offset.toString(16).padStart(4, '0');
+          const hex = document.createElement('span');
+          hex.className = 'byte-hex';
+          hex.textContent = Array.from(slice, (b) => b.toString(16).padStart(2, '0')).join(' ');
+          const ascii = document.createElement('span');
+          ascii.className = 'byte-ascii';
+          ascii.textContent = Array.from(slice, (b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : '·').join('');
+          row.append(index, hex, ascii);
+          grid.append(row);
+        }
+        if (!bytes.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-output';
+          empty.textContent = 'The message is empty (0 bytes).';
+          grid.append(empty);
+        }
+        $('byteExplorerNote').textContent = bytes.length > 192
+          ? `Showing first 192 of ${bytes.length} bytes.`
+          : `Showing all ${bytes.length} bytes.`;
+      }
+
+      function updateOaepLengths(messageLength) {
+        const valid = messageLength <= MAX_PLAINTEXT_BYTES;
+        const psLength = Math.max(0, MAX_PLAINTEXT_BYTES - messageLength);
+        $('psLength').textContent = `${psLength} bytes`;
+        $('oaepMessageLength').textContent = `${messageLength} bytes`;
+        $('paddingSegment').innerHTML = psLength ? `PS<br>${psLength} B` : '';
+        $('paddingSegment').style.flex = `${psLength} 0 0px`;
+        $('messageSegment').innerHTML = messageLength ? `M<br>${messageLength} B` : '';
+        $('messageSegment').style.flex = `${messageLength} 0 0px`;
+        $('oaepValidity').textContent = valid
+          ? `Current message fits: PS contains ${psLength} zero byte${psLength === 1 ? '' : 's'}.`
+          : `Too long for RSA-OAEP/SHA-256: ${messageLength} bytes exceeds the 190-byte maximum by ${messageLength - MAX_PLAINTEXT_BYTES} bytes.`;
+        $('oaepValidity').className = valid ? 'muted-note success-text' : 'muted-note error-text';
+      }
+
+      async function generateKeyPair() {
+        if (!cryptoAvailable) {
+          setOperationStatus('Web Crypto is unavailable. Open this site over HTTPS in a modern browser.', 'error-text');
+          return;
+        }
+        generateButton.disabled = true;
+        generateButton.innerHTML = '<span class="spinner" aria-hidden="true"></span> Generating 2048-bit key…';
+        setOperationStatus('Generating a fresh RSA-2048 key pair…');
+        try {
+          const pair = await window.crypto.subtle.generateKey(
+            {
+              name: 'RSA-OAEP',
+              modulusLength: 2048,
+              publicExponent: new Uint8Array([1, 0, 1]),
+              hash: 'SHA-256'
+            },
+            false,
+            ['encrypt', 'decrypt']
+          );
+          const publicJwk = await window.crypto.subtle.exportKey('jwk', pair.publicKey);
+          const modulusBytes = base64UrlToBytes(publicJwk.n);
+          state.keyPair = pair;
+          state.publicModulusHex = bytesToHex(modulusBytes);
+          state.ciphertext = null;
+          state.ciphertextBase64 = '';
+          state.ciphertextHex = '';
+          state.lastEncryptedText = '';
+          $('publicModulus').textContent = state.publicModulusHex.match(/.{1,64}/g)?.join('\n') || state.publicModulusHex;
+          $('publicExponent').textContent = `${parseInt(bytesToHex(base64UrlToBytes(publicJwk.e)), 16)} (0x${bytesToHex(base64UrlToBytes(publicJwk.e))})`;
+          $('keyStatus').classList.add('ready');
+          $('keyStatusText').textContent = 'Key pair ready';
+          $('copyModulusButton').disabled = false;
+          $('copyExponentButton').disabled = false;
+          $('decryptButton').disabled = true;
+          $('copyCipherButton').disabled = true;
+          $('cipherOutput').textContent = 'No ciphertext yet. Encrypt a message using this key pair.';
+          $('decryptOutput').textContent = 'Nothing decrypted yet.';
+          $('cipherContext').textContent = 'A new key pair is ready. Encrypt your message to create ciphertext.';
+          setOperationStatus('RSA-2048 key pair generated successfully.', 'success-text');
+          updateMessageViews();
+          showToast('New RSA-2048 key pair generated');
+        } catch (error) {
+          console.error(error);
+          setOperationStatus(`Key generation failed: ${error.message || error}`, 'error-text');
+        } finally {
+          generateButton.disabled = false;
+          generateButton.textContent = '✦ Generate new RSA-2048 key pair';
+        }
+      }
+
+      async function encryptMessage() {
+        if (!state.keyPair) return;
+        const plaintext = messageInput.value;
+        const bytes = encoder.encode(plaintext);
+        if (bytes.length > MAX_PLAINTEXT_BYTES) {
+          setOperationStatus(`Message is ${bytes.length - MAX_PLAINTEXT_BYTES} bytes over the OAEP limit.`, 'error-text');
+          return;
+        }
+        encryptButton.disabled = true;
+        encryptButton.textContent = 'Encrypting…';
+        try {
+          const encrypted = await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, state.keyPair.publicKey, bytes);
+          state.ciphertext = new Uint8Array(encrypted);
+          state.ciphertextBase64 = bytesToBase64(state.ciphertext);
+          state.ciphertextHex = bytesToHex(state.ciphertext);
+          state.lastEncryptedText = plaintext;
+          renderCiphertext();
+          decryptButton.disabled = false;
+          $('copyCipherButton').disabled = false;
+          $('decryptOutput').textContent = 'Ready to decrypt with the matching private key.';
+          $('cipherContext').textContent = 'Encryption complete. This is the actual RSA-OAEP ciphertext generated in this browser.';
+          $('operationStatus').textContent = `Encrypted ${bytes.length} plaintext bytes into ${state.ciphertext.length} ciphertext bytes.`;
+          $('operationStatus').className = 'success-text';
+        } catch (error) {
+          console.error(error);
+          setOperationStatus(`Encryption failed: ${error.message || error}`, 'error-text');
+        } finally {
+          encryptButton.textContent = 'Encrypt message →';
+          updateMessageViews();
+        }
+      }
+
+      function renderCiphertext() {
+        const output = state.outputFormat === 'base64' ? state.ciphertextBase64 : state.ciphertextHex;
+        $('cipherOutput').textContent = state.outputFormat === 'hex'
+          ? output.match(/.{1,64}/g)?.join('\n') || output
+          : output.match(/.{1,64}/g)?.join('\n') || output;
+        document.querySelectorAll('.output-tab').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.format === state.outputFormat));
+        });
+      }
+
+      async function decryptMessage() {
+        if (!state.keyPair || !state.ciphertext) return;
+        decryptButton.disabled = true;
+        decryptButton.textContent = 'Decrypting…';
+        try {
+          const decrypted = await window.crypto.subtle.decrypt(
+            { name: 'RSA-OAEP' },
+            state.keyPair.privateKey,
+            state.ciphertext
+          );
+          const recovered = decoder.decode(decrypted);
+          $('decryptOutput').textContent = recovered.length ? `“${recovered}”` : '(Empty message recovered successfully.)';
+          $('decryptOutput').className = 'success-text';
+          setOperationStatus(`Decryption successful. Recovered ${decrypted.byteLength} plaintext bytes.`, 'success-text');
+        } catch (error) {
+          console.error(error);
+          $('decryptOutput').textContent = 'Decryption failed. The ciphertext may not match this key pair.';
+          $('decryptOutput').className = 'error-text';
+          setOperationStatus(`Decryption failed: ${error.message || error}`, 'error-text');
+        } finally {
+          decryptButton.disabled = false;
+          decryptButton.textContent = 'Decrypt ciphertext';
+        }
+      }
+
+      async function copyText(text, label) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`${label} copied`);
+        } catch (error) {
+          showToast('Clipboard access unavailable in this browser');
+        }
+      }
+
+      // Navigation between the three self-contained learning views.
+      document.querySelectorAll('.tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
+          document.querySelectorAll('.panel').forEach((panel) => { panel.hidden = panel.id !== `panel-${tab.dataset.tab}`; });
+        });
+      });
+
+      generateButton.addEventListener('click', generateKeyPair);
+      encryptButton.addEventListener('click', encryptMessage);
+      decryptButton.addEventListener('click', decryptMessage);
+      messageInput.addEventListener('input', updateMessageViews);
+      $('copyModulusButton').addEventListener('click', () => copyText(state.publicModulusHex, 'Public modulus'));
+      $('copyExponentButton').addEventListener('click', () => copyText('65537 (0x010001)', 'Public exponent'));
+      $('copyCipherButton').addEventListener('click', () => copyText(state.outputFormat === 'base64' ? state.ciphertextBase64 : state.ciphertextHex, 'Ciphertext'));
+      document.querySelectorAll('.output-tab').forEach((button) => button.addEventListener('click', () => {
+        state.outputFormat = button.dataset.format;
+        if (state.ciphertext) renderCiphertext();
+        else document.querySelectorAll('.output-tab').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      }));
+
+      // Small, intentionally insecure textbook-RSA example for visualizing modular arithmetic.
+      const TOY = { n: 3233n, e: 17n, d: 2753n };
+      function modPowWithTrace(base, exponent, modulus) {
+        let result = 1n;
+        let factor = base % modulus;
+        let exp = exponent;
+        const rows = [];
+        let index = 0;
+        while (exp > 0n) {
+          const bit = exp & 1n;
+          if (bit === 1n) result = (result * factor) % modulus;
+          const accumulator = result;
+          const squared = (factor * factor) % modulus;
+          rows.push({ index, bit: bit.toString(), accumulator: accumulator.toString(), squared: squared.toString() });
+          factor = squared;
+          exp >>= 1n;
+          index += 1;
+        }
+        return { result, rows };
+      }
+
+      function renderSteps(rows, targetId) {
+        const target = $(targetId);
+        target.replaceChildren();
+        const header = document.createElement('div');
+        header.className = 'step-row header';
+        ['Bit #', 'Bit', 'Accumulator', 'Next square'].forEach((text) => {
+          const span = document.createElement('span'); span.textContent = text; header.append(span);
+        });
+        target.append(header);
+        rows.forEach((row) => {
+          const line = document.createElement('div'); line.className = 'step-row';
+          [row.index, row.bit, row.accumulator, row.squared].forEach((value) => {
+            const span = document.createElement('span'); span.textContent = String(value); line.append(span);
+          });
+          target.append(line);
+        });
+      }
+
+      function runToyCalculation() {
+        const raw = $('toyMessage').value;
+        const message = Number(raw);
+        const status = $('toyInputStatus');
+        if (!Number.isInteger(message) || message < 0 || message >= Number(TOY.n)) {
+          status.textContent = 'Enter an integer from 0 to 3232';
+          status.className = 'error-text';
+          return;
+        }
+        status.textContent = 'Valid input';
+        status.className = 'success-text';
+        const encrypted = modPowWithTrace(BigInt(message), TOY.e, TOY.n);
+        const decrypted = modPowWithTrace(encrypted.result, TOY.d, TOY.n);
+        $('toyM').textContent = String(message);
+        $('toyC').textContent = encrypted.result.toString();
+        $('toyRecovered').textContent = decrypted.result.toString();
+        $('toyEncryptFormula').textContent = `${message}^17 mod 3233 = ${encrypted.result.toString()}`;
+        $('toyDecryptFormula').textContent = `${encrypted.result.toString()}^2753 mod 3233 = ${decrypted.result.toString()}`;
+        renderSteps(encrypted.rows, 'toyEncryptSteps');
+      }
+      $('toyCalculate').addEventListener('click', runToyCalculation);
+      $('toyMessage').addEventListener('keydown', (event) => { if (event.key === 'Enter') runToyCalculation(); });
+      $('toyReset').addEventListener('click', () => { $('toyMessage').value = '65'; runToyCalculation(); });
+
+      if (!cryptoAvailable) {
+        generateButton.disabled = true;
+        generateButton.textContent = 'Web Crypto unavailable — use HTTPS';
+        setOperationStatus('This browser context does not provide Web Crypto. Open the published GitHub Pages site over HTTPS.', 'error-text');
+        $('keyStatusText').textContent = 'Secure context required';
+      }
+      updateMessageViews();
+      runToyCalculation();
+    })();
+  </script>
+</body>
+</html>
