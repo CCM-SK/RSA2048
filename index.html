@@ -4,184 +4,177 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Eine interaktive, rein browserbasierte Lernseite zu RSA-2048 und RSA-OAEP.">
+  <meta name="description" content="Interaktive, rein browserbasierte Lernseite zu RSA-2048, ECC, ECDH, ECDSA und X.509-Zertifikaten.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>RSA-2048 – Verschlüsselung verstehen</title>
+  <title>RSA-2048 & ECC – Kryptografie verstehen</title>
   <style>
-  :root {
-    color-scheme: light;
-    --bg: #ffffff;
-    --panel: #ffffff;
-    --soft: #f5f6f7;
-    --line: #d7dce1;
-    --text: #20252b;
-    --muted: #59636e;
-    --accent: #245b8f;
-    --success: #176b3a;
-    --danger: #a12622;
-    font-family: Arial, Helvetica, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; color: var(--text); background: var(--bg); line-height: 1.5; }
-  button, textarea, input { font: inherit; }
-  button { cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: .55; }
-  .shell { width: min(1060px, calc(100% - 32px)); margin: 0 auto; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-  .brand { font-size: 17px; font-weight: 700; }
-  .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
-  .top-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
-  .hero { padding: 28px 0 18px; }
-  h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 36px); line-height: 1.2; }
-  .hero p, .intro { max-width: 780px; margin: 0; color: var(--muted); font-size: 14px; }
-  .notice { margin: 8px 0 20px; padding: 12px 14px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); font-size: 13px; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
-  .tab { padding: 10px 13px; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; }
-  .tab:hover { color: var(--text); background: var(--soft); }
-  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
-  .panel[hidden] { display: none; }
-  .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: 14px; }
-  .card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
-  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 15px 10px; border-bottom: 1px solid var(--line); }
-  .card-head h2, .card-head h3 { margin: 0; font-size: 16px; }
-  .card-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-  .card-body { padding: 14px 15px 15px; }
-  .section-label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
-  textarea { display: block; width: 100%; min-height: 100px; padding: 10px; resize: vertical; color: var(--text); background: #fff; border: 1px solid #aeb7c0; border-radius: 3px; line-height: 1.5; }
-  textarea:focus, input:focus { outline: 2px solid #a8c8e5; border-color: var(--accent); }
-  .input-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 7px; color: var(--muted); font-size: 11px; }
-  .byte-count { font-variant-numeric: tabular-nums; }
-  .byte-count.over { color: var(--danger); font-weight: 700; }
-  .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
-  .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; color: var(--text); background: #f5f6f7; border: 1px solid #aeb7c0; border-radius: 3px; font-size: 12px; }
-  .btn:hover:not(:disabled) { background: #e9edf1; }
-  .btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
-  .btn.primary:hover:not(:disabled) { background: #19466f; }
-  .btn.ghost { background: #fff; }
-  .btn.small { min-height: 28px; padding: 4px 8px; font-size: 11px; }
-  .key-status { color: var(--muted); font-size: 11px; }
-  .key-status.ready { color: var(--success); font-weight: 700; }
-  .status-light { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: #929aa2; border-radius: 50%; }
-  .key-status.ready .status-light { background: var(--success); }
-  .key-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 13px 0; }
-  .spec { min-width: 0; padding: 9px 10px; background: var(--soft); border: 1px solid var(--line); }
-  .spec span { display: block; color: var(--muted); font-size: 11px; }
-  .spec strong { display: block; margin-top: 2px; font-size: 13px; overflow-wrap: anywhere; }
-  .key-value { margin-top: 12px; }
-  .value-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
-  .value-box, pre.value-box { width: 100%; max-height: 100px; overflow: auto; margin: 0; padding: 9px; color: #29323b; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; font: 11px/1.5 Consolas, Monaco, monospace; overflow-wrap: anywhere; }
-  .muted-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
-  .output-card { margin-top: 14px; }
-  .output-tabs { display: flex; gap: 3px; }
-  .output-tab { padding: 5px 8px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
-  .output-tab[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
-  .output-box { min-height: 84px; max-height: 180px; overflow: auto; padding: 10px; color: #29323b; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; font: 11px/1.6 Consolas, Monaco, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .empty-output { color: var(--muted); font-family: inherit; }
-  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .result-tile { min-width: 0; padding: 10px; background: var(--soft); border: 1px solid var(--line); }
-  .result-tile h4 { margin: 0 0 5px; font-size: 12px; }
-  .result-tile p { margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-  .success-text { color: var(--success) !important; }
-  .warning-text { color: #805500 !important; }
-  .error-text { color: var(--danger) !important; }
-  .callout { margin-top: 13px; padding: 10px 12px; background: #f5f6f7; border: 1px solid var(--line); font-size: 12px; }
-  .subheading { margin: 22px 0 8px; font-size: 19px; }
-  .intro { margin-bottom: 13px; }
-  .byte-panel { padding: 12px; background: var(--soft); border: 1px solid var(--line); }
-  .byte-grid { display: grid; gap: 4px; }
-  .byte-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, .55fr); gap: 10px; align-items: start; font: 11px/1.6 Consolas, Monaco, monospace; }
-  .byte-offset { color: var(--muted); }
-  .byte-hex { color: #245b8f; overflow-wrap: anywhere; }
-  .byte-ascii { color: #176b3a; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
-  .oaep-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-  .flow-block { padding: 11px; background: var(--soft); border: 1px solid var(--line); }
-  .flow-title { margin-bottom: 4px; font-size: 12px; font-weight: 700; }
-  .flow-block p { margin: 0; color: var(--muted); font-size: 11px; }
-  .flow-bar { display: flex; min-height: 40px; overflow: hidden; margin-top: 9px; border: 1px solid var(--line); }
-  .flow-segment { display: grid; min-width: 0; place-items: center; padding: 4px; text-align: center; font-size: 10px; overflow-wrap: anywhere; }
-  .seg-hash { flex: 32 0 0; color: #183c5e; background: #d8e7f5; }
-  .seg-pad { flex: 1 1 0; color: #46376a; background: #e8e1f4; }
-  .seg-sep { flex: 1 0 9px; color: #715000; background: #f5e8c5; }
-  .seg-msg { flex: 1 1 0; color: #175333; background: #dceee2; }
-  .code-line { padding: 10px; overflow-x: auto; color: #29323b; background: var(--soft); border: 1px solid var(--line); font: 11px/1.6 Consolas, Monaco, monospace; }
-  .math-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 14px; }
-  .math-input { width: 100%; padding: 9px; color: var(--text); background: #fff; border: 1px solid #aeb7c0; border-radius: 3px; }
-  .math-result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .math-result .spec strong { font: 15px Consolas, Monaco, monospace; }
-  .steps { display: grid; gap: 5px; margin-top: 9px; }
-  .step-row { display: grid; grid-template-columns: 48px 45px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 7px 8px; background: var(--soft); border: 1px solid var(--line); font: 10px/1.5 Consolas, Monaco, monospace; }
-  .step-row.header { color: var(--muted); background: #fff; border: 0; font-family: Arial, Helvetica, sans-serif; font-weight: 700; }
-  .step-row span { overflow-wrap: anywhere; }
-  .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 28px 0 18px; padding-top: 12px; color: var(--muted); border-top: 1px solid var(--line); font-size: 11px; }
-  .toast { position: fixed; right: 16px; bottom: 16px; padding: 9px 12px; color: #fff; background: #26323d; border-radius: 3px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .15s ease; }
-  .toast.show { opacity: 1; }
-  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid #ffffff80; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (max-width: 760px) { .grid-2, .math-layout { grid-template-columns: 1fr; } }
-  @media (max-width: 540px) {
-    .shell { width: calc(100% - 22px); }
-    .topbar { align-items: flex-start; flex-direction: column; gap: 5px; }
-    .card-head { flex-wrap: wrap; }
-    .result-grid, .oaep-flow { grid-template-columns: 1fr; }
-    .math-result { grid-template-columns: repeat(2, 1fr); }
-    .byte-row { grid-template-columns: 36px minmax(0, 1fr); }
-    .byte-ascii { grid-column: 2; }
-    .step-row { grid-template-columns: 35px 28px minmax(0, 1fr) minmax(0, 1fr); gap: 5px; font-size: 9px; }
-  }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
-</style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --panel: #fff;
+      --soft: #f5f6f7;
+      --line: #d7dce1;
+      --text: #20252b;
+      --muted: #59636e;
+      --accent: #245b8f;
+      --success: #176b3a;
+      --danger: #a12622;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--text); background: var(--bg); line-height: 1.5; }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .shell { width: min(1060px, calc(100% - 32px)); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .brand { font-size: 17px; font-weight: 700; }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
+    .top-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
+    .hero { padding: 28px 0 18px; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 36px); line-height: 1.2; }
+    .hero p, .intro { max-width: 780px; margin: 0; color: var(--muted); font-size: 14px; }
+    .notice { margin: 8px 0 20px; padding: 12px 14px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); font-size: 13px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .tab { padding: 10px 13px; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; }
+    .tab:hover { color: var(--text); background: var(--soft); }
+    .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+    .panel[hidden] { display: none; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: 14px; }
+    .card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 15px 10px; border-bottom: 1px solid var(--line); }
+    .card-head h2, .card-head h3 { margin: 0; font-size: 16px; }
+    .card-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .card-body { padding: 14px 15px 15px; }
+    .section-label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    textarea { display: block; width: 100%; min-height: 100px; padding: 10px; resize: vertical; color: var(--text); background: #fff; border: 1px solid #aeb7c0; border-radius: 3px; line-height: 1.5; }
+    textarea:focus, input:focus, button:focus-visible { outline: 2px solid #a8c8e5; outline-offset: 1px; border-color: var(--accent); }
+    .input-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 7px; color: var(--muted); font-size: 11px; }
+    .byte-count { font-variant-numeric: tabular-nums; }
+    .byte-count.over { color: var(--danger); font-weight: 700; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; color: var(--text); background: #f5f6f7; border: 1px solid #aeb7c0; border-radius: 3px; font-size: 12px; }
+    .btn:hover:not(:disabled) { background: #e9edf1; }
+    .btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .btn.primary:hover:not(:disabled) { background: #19466f; }
+    .btn.ghost { background: #fff; }
+    .btn.small { min-height: 28px; padding: 4px 8px; font-size: 11px; }
+    .key-status { color: var(--muted); font-size: 11px; }
+    .key-status.ready { color: var(--success); font-weight: 700; }
+    .status-light { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: #929aa2; border-radius: 50%; }
+    .key-status.ready .status-light { background: var(--success); }
+    .key-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 13px 0; }
+    .spec { min-width: 0; padding: 9px 10px; background: var(--soft); border: 1px solid var(--line); }
+    .spec span { display: block; color: var(--muted); font-size: 11px; }
+    .spec strong { display: block; margin-top: 2px; font-size: 13px; overflow-wrap: anywhere; }
+    .key-value { margin-top: 12px; }
+    .value-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+    .value-box, pre.value-box { width: 100%; max-height: 120px; overflow: auto; margin: 0; padding: 9px; color: #29323b; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; font: 11px/1.5 Consolas, Monaco, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .muted-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .output-card { margin-top: 14px; }
+    .output-tabs { display: flex; gap: 3px; }
+    .output-tab { padding: 5px 8px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
+    .output-tab[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .output-box { min-height: 84px; max-height: 180px; overflow: auto; padding: 10px; color: #29323b; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; font: 11px/1.6 Consolas, Monaco, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .empty-output { color: var(--muted); font-family: inherit; }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .result-tile { min-width: 0; padding: 10px; background: var(--soft); border: 1px solid var(--line); }
+    .result-tile h4 { margin: 0 0 5px; font-size: 12px; }
+    .result-tile p { margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .success-text { color: var(--success) !important; }
+    .warning-text { color: #805500 !important; }
+    .error-text { color: var(--danger) !important; }
+    .callout { margin-top: 13px; padding: 10px 12px; background: #f5f6f7; border: 1px solid var(--line); font-size: 12px; }
+    .subheading { margin: 22px 0 8px; font-size: 19px; }
+    .intro { margin-bottom: 13px; }
+    .byte-panel { padding: 12px; background: var(--soft); border: 1px solid var(--line); }
+    .byte-grid { display: grid; gap: 4px; }
+    .byte-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, .55fr); gap: 10px; align-items: start; font: 11px/1.6 Consolas, Monaco, monospace; }
+    .byte-offset { color: var(--muted); }
+    .byte-hex { color: #245b8f; overflow-wrap: anywhere; }
+    .byte-ascii { color: #176b3a; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+    .oaep-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .flow-block { padding: 11px; background: var(--soft); border: 1px solid var(--line); }
+    .flow-title { margin-bottom: 4px; font-size: 12px; font-weight: 700; }
+    .flow-block p { margin: 0; color: var(--muted); font-size: 11px; }
+    .flow-bar { display: flex; min-height: 40px; overflow: hidden; margin-top: 9px; border: 1px solid var(--line); }
+    .flow-segment { display: grid; min-width: 0; place-items: center; padding: 4px; text-align: center; font-size: 10px; overflow-wrap: anywhere; }
+    .seg-hash { flex: 32 0 0; color: #183c5e; background: #d8e7f5; }
+    .seg-pad { flex: 1 1 0; color: #46376a; background: #e8e1f4; }
+    .seg-sep { flex: 1 0 9px; color: #715000; background: #f5e8c5; }
+    .seg-msg { flex: 1 1 0; color: #175333; background: #dceee2; }
+    .code-line { padding: 10px; overflow-x: auto; color: #29323b; background: var(--soft); border: 1px solid var(--line); font: 11px/1.6 Consolas, Monaco, monospace; }
+    .math-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 14px; }
+    .math-input { width: 100%; padding: 9px; color: var(--text); background: #fff; border: 1px solid #aeb7c0; border-radius: 3px; }
+    .math-result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .math-result .spec strong { font: 15px Consolas, Monaco, monospace; }
+    .steps { display: grid; gap: 5px; margin-top: 9px; }
+    .step-row { display: grid; grid-template-columns: 48px 45px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 7px 8px; background: var(--soft); border: 1px solid var(--line); font: 10px/1.5 Consolas, Monaco, monospace; }
+    .step-row.header { color: var(--muted); background: #fff; border: 0; font-family: Arial, Helvetica, sans-serif; font-weight: 700; }
+    .step-row span { overflow-wrap: anywhere; }
+    .cert-fields { display: grid; gap: 6px; margin-top: 10px; }
+    .cert-field { display: grid; grid-template-columns: 42px minmax(100px, .8fr) minmax(0, 1.5fr) minmax(0, 1.3fr); gap: 8px; padding: 9px; background: var(--soft); border: 1px solid var(--line); font-size: 11px; }
+    .cert-field strong { font-size: 11px; }
+    .cert-field span { overflow-wrap: anywhere; }
+    .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 28px 0 18px; padding-top: 12px; color: var(--muted); border-top: 1px solid var(--line); font-size: 11px; }
+    .toast { position: fixed; right: 16px; bottom: 16px; padding: 9px 12px; color: #fff; background: #26323d; border-radius: 3px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+    .toast.show { opacity: 1; }
+    .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid #ffffff80; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 760px) { .grid-2, .math-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) {
+      .shell { width: calc(100% - 22px); }
+      .topbar { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .card-head { flex-wrap: wrap; }
+      .result-grid, .oaep-flow { grid-template-columns: 1fr; }
+      .math-result { grid-template-columns: repeat(2, 1fr); }
+      .byte-row { grid-template-columns: 36px minmax(0, 1fr); }
+      .byte-ascii { grid-column: 2; }
+      .step-row { grid-template-columns: 35px 28px minmax(0, 1fr) minmax(0, 1fr); gap: 5px; font-size: 9px; }
+      .cert-field { grid-template-columns: 28px minmax(0, .8fr) minmax(0, 1.5fr); }
+      .cert-field span:last-child { grid-column: 2 / -1; color: var(--muted); }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">
-        <div>RSA-2048<small>Verschlüsselung verstehen</small></div>
-      </div>
-      <div class="top-meta">
-        <span>Wird lokal im Browser ausgeführt</span>
-        <span>Ohne externe Bibliotheken</span>
-      </div>
+      <div class="brand">RSA-2048 & ECC<small>Public-Key-Kryptografie verstehen</small></div>
+      <div class="top-meta"><span>Wird lokal im Browser ausgeführt</span><span>Ohne externe Bibliotheken</span></div>
     </header>
 
     <section class="hero">
-      <div>
-        
-        <h1>RSA-2048 verstehen</h1>
-        <p>Erzeuge ein echtes RSA-Schlüsselpaar, verschlüssele eine Nachricht mit RSA-OAEP und SHA-256 und sieh dir an, wie Text in Bytes und anschließend in einen Geheimtext umgewandelt wird.</p>
-      </div>
+      <h1>RSA-2048 & ECC verstehen</h1>
+      <p>Erzeuge echte Schlüsselpaare, verschlüssele und entschlüssele Nachrichten, untersuche RSA-OAEP und lerne elliptische Kurven, ECDH, ECDSA und ECC-basierte X.509-Zertifikate kennen.</p>
     </section>
 
     <div class="notice" role="note">
-      <strong>Hinweis:</strong> Dies ist ein Lernwerkzeug und kein Produktivsystem. Die Ver- und Entschlüsselung läuft direkt in deinem Browser. Nachrichten und Schlüssel werden nicht an einen Server übertragen. Der private Schlüssel bleibt im Arbeitsspeicher und wird beim Neuladen der Seite gelöscht.
+      <strong>Hinweis:</strong> Dies ist ein Lernwerkzeug und kein Produktivsystem. Die kryptografischen Operationen laufen direkt in deinem Browser. Es werden keine Nachrichten oder Schlüssel an einen Server übertragen. Private Schlüssel sind nicht exportierbar und werden beim Neuladen der Seite gelöscht. Verwende die Seite über HTTPS oder auf localhost.
     </div>
 
-    <nav class="tabs" role="tablist" aria-label="Bereiche">
+    <nav class="tabs" role="tablist" aria-label="Lernbereiche">
       <button class="tab" id="tab-encrypt" role="tab" aria-selected="true" aria-controls="panel-encrypt" data-tab="encrypt">1. RSA-Verschlüsselung</button>
       <button class="tab" id="tab-underhood" role="tab" aria-selected="false" aria-controls="panel-underhood" data-tab="underhood">2. Ablauf verstehen</button>
       <button class="tab" id="tab-math" role="tab" aria-selected="false" aria-controls="panel-math" data-tab="math">3. RSA-Mathematik</button>
+      <button class="tab" id="tab-ecc" role="tab" aria-selected="false" aria-controls="panel-ecc" data-tab="ecc">4. ECC & Zertifikate</button>
     </nav>
 
     <main>
       <section class="panel" id="panel-encrypt" role="tabpanel" aria-labelledby="tab-encrypt">
         <div class="grid-2">
           <article class="card">
-            <div class="card-head">
-              <div><h2>Nachricht</h2><p>Gib einen Text ein und verschlüssele ihn.</p></div>
-              <span>KLARTEXT</span>
-            </div>
+            <div class="card-head"><div><h2>Nachricht</h2><p>Gib einen Text ein und verschlüssele ihn.</p></div><span>KLARTEXT</span></div>
             <div class="card-body">
               <label class="section-label" for="messageInput">Deine Nachricht</label>
               <textarea id="messageInput" spellcheck="false" aria-describedby="messageHelp">Hallo, RSA!</textarea>
-              <div class="input-meta">
-                <span id="messageHelp">UTF-8-Kodierung · Maximal 190 Byte</span>
-                <span class="byte-count" id="byteCount">11 / 190 Byte</span>
-              </div>
+              <div class="input-meta"><span id="messageHelp">UTF-8-Kodierung · Maximal 190 Byte</span><span class="byte-count" id="byteCount">11 / 190 Byte</span></div>
               <div class="button-row">
-                <button class="btn primary" id="encryptButton" disabled>Nachricht verschlüsseln <span aria-hidden="true">→</span></button>
+                <button class="btn primary" id="encryptButton" disabled>Nachricht verschlüsseln →</button>
                 <button class="btn" id="decryptButton" disabled>Geheimtext entschlüsseln</button>
               </div>
-              <div class="callout" id="messageLimitNote"><strong>Warum maximal 190 Byte?</strong> RSA-2048 erzeugt einen 256 Byte langen Geheimtext. Bei OAEP mit SHA-256 bleiben für den Klartext höchstens 256 − 2×32 − 2 = 190 Byte.</div>
+              <div class="callout" id="messageLimitNote"><strong>Warum maximal 190 Byte?</strong> RSA-2048 erzeugt einen 256 Byte langen Geheimtext. Bei OAEP mit SHA-256 bleiben für den Klartext höchstens 256 − 2 × 32 − 2 = 190 Byte.</div>
               <div class="result-grid">
                 <div class="result-tile"><h4>Text wird zu Bytes</h4><p>UTF-8 wandelt Zeichen in Bytes um. Sonderzeichen und Emojis können mehrere Bytes benötigen.</p></div>
                 <div class="result-tile"><h4>Zufall bei OAEP</h4><p>Auch bei derselben Nachricht entsteht normalerweise jedes Mal ein anderer Geheimtext. OAEP verwendet dafür einen neuen Zufallswert.</p></div>
@@ -189,11 +182,8 @@
             </div>
           </article>
 
-          <article class="card key-card">
-            <div class="card-head">
-              <div><h2>RSA-Schlüsselpaar</h2><p>Erzeuge einen neuen öffentlichen und privaten Schlüssel.</p></div>
-              <div class="key-status" id="keyStatus"><span class="status-light"></span><span id="keyStatusText">Noch kein Schlüssel erzeugt</span></div>
-            </div>
+          <article class="card">
+            <div class="card-head"><div><h2>RSA-Schlüsselpaar</h2><p>Erzeuge einen öffentlichen und privaten Schlüssel.</p></div><div class="key-status" id="keyStatus"><span class="status-light"></span><span id="keyStatusText">Noch kein Schlüssel erzeugt</span></div></div>
             <div class="card-body">
               <button class="btn primary" id="generateButton" style="width:100%">RSA-2048-Schlüsselpaar erzeugen</button>
               <div class="key-specs">
@@ -202,27 +192,15 @@
                 <div class="spec"><span>Öffentlicher Exponent</span><strong>65537 (0x10001)</strong></div>
                 <div class="spec"><span>Hashfunktion</span><strong>SHA-256</strong></div>
               </div>
-              <div class="key-value">
-                <div class="value-head"><span class="section-label" style="margin:0">Öffentlicher Modulus (n)</span><button class="btn ghost small" id="copyModulusButton" disabled>Kopieren</button></div>
-                <pre class="value-box" id="publicModulus">Erzeuge ein Schlüsselpaar, um den Modulus anzuzeigen.</pre>
-              </div>
-              <div class="key-value">
-                <div class="value-head"><span class="section-label" style="margin:0">Öffentlicher Exponent (e)</span><button class="btn ghost small" id="copyExponentButton" disabled>Kopieren</button></div>
-                <pre class="value-box" id="publicExponent">65537 (0x010001)</pre>
-              </div>
-              <p class="muted-note">Den öffentlichen Schlüssel kannst du weitergeben. Der private Schlüssel bleibt im Arbeitsspeicher des Browsers. Er wird hier weder angezeigt noch heruntergeladen.</p>
+              <div class="key-value"><div class="value-head"><span class="section-label" style="margin:0">Öffentlicher Modulus (n)</span><button class="btn ghost small" id="copyModulusButton" disabled>Kopieren</button></div><pre class="value-box" id="publicModulus">Erzeuge ein Schlüsselpaar, um den Modulus anzuzeigen.</pre></div>
+              <div class="key-value"><div class="value-head"><span class="section-label" style="margin:0">Öffentlicher Exponent (e)</span><button class="btn ghost small" id="copyExponentButton" disabled>Kopieren</button></div><pre class="value-box" id="publicExponent">65537 (0x010001)</pre></div>
+              <p class="muted-note">Den öffentlichen Schlüssel kannst du weitergeben. Der private Schlüssel bleibt nicht exportierbar im Arbeitsspeicher des Browsers.</p>
             </div>
           </article>
         </div>
 
         <article class="card output-card">
-          <div class="card-head">
-            <div><h2>Ergebnis der Verschlüsselung</h2><p id="cipherContext">Der Geheimtext wird nach der Verschlüsselung hier angezeigt.</p></div>
-            <div class="output-tabs" aria-label="Format des Geheimtexts">
-              <button class="output-tab" data-format="base64" aria-pressed="true">Base64</button>
-              <button class="output-tab" data-format="hex" aria-pressed="false">Hex</button>
-            </div>
-          </div>
+          <div class="card-head"><div><h2>Ergebnis der Verschlüsselung</h2><p id="cipherContext">Der Geheimtext wird nach der Verschlüsselung hier angezeigt.</p></div><div class="output-tabs" aria-label="Format des Geheimtexts"><button class="output-tab" data-format="base64" aria-pressed="true">Base64</button><button class="output-tab" data-format="hex" aria-pressed="false">Hex</button></div></div>
           <div class="card-body">
             <div class="value-head"><span class="section-label" style="margin:0">Geheimtext · 256 Byte</span><button class="btn ghost small" id="copyCipherButton" disabled>Ausgabe kopieren</button></div>
             <pre class="output-box" id="cipherOutput"><span class="empty-output">Noch kein Geheimtext vorhanden. Erzeuge zuerst ein Schlüsselpaar und verschlüssele dann die Nachricht.</span></pre>
@@ -238,12 +216,8 @@
         <h2 class="subheading" style="margin-top:0">Vom Text zu Bytes</h2>
         <p class="intro">Diese Ansicht wird aktualisiert, wenn du die Nachricht im ersten Bereich änderst. UTF-8 wandelt den Text in Bytes um, bevor er mit RSA-OAEP verschlüsselt wird.</p>
         <article class="card">
-          <div class="card-head"><div><h3>UTF-8-Bytes</h3><p>Links die Bytes als Hexadezimalwerte, rechts lesbare ASCII-Zeichen.</p></div><span class="pill" id="byteExplorerCount">0 Byte</span></div>
-          <div class="card-body">
-            <div class="legend"><span>Hexadezimal</span><span>Lesbare Zeichen</span></div>
-            <div class="byte-panel"><div class="byte-grid" id="byteGrid"><div class="empty-output">Gib im ersten Bereich eine Nachricht ein, um die Bytes zu sehen.</div></div></div>
-            <p class="muted-note" id="byteExplorerNote">Alle Bytes werden angezeigt.</p>
-          </div>
+          <div class="card-head"><div><h3>UTF-8-Bytes</h3><p>Links Bytes als Hexadezimalwerte, rechts lesbare ASCII-Zeichen.</p></div><span id="byteExplorerCount">0 Byte</span></div>
+          <div class="card-body"><div class="legend"><span>Hexadezimal</span><span>Lesbare Zeichen</span></div><div class="byte-panel"><div class="byte-grid" id="byteGrid"><div class="empty-output">Gib im ersten Bereich eine Nachricht ein, um die Bytes zu sehen.</div></div></div><p class="muted-note" id="byteExplorerNote">Alle Bytes werden angezeigt.</p></div>
         </article>
 
         <h2 class="subheading">Was OAEP vor der RSA-Verschlüsselung macht</h2>
@@ -251,29 +225,16 @@
         <article class="card">
           <div class="card-head"><div><h3>Aufbau der OAEP-Daten</h3><p>Beispiel für RSA-2048 mit SHA-256.</p></div><span>256-BYTE-BLOCK</span></div>
           <div class="card-body">
-            <div class="flow-block">
-              <div class="flow-title">Datenblock (DB) · 223 Byte</div>
-              <p>Der Hashwert des Labels (standardmäßig leer), Auffüllbytes mit dem Wert 0, ein Trennbyte 0x01 und anschließend die Nachrichtenbytes.</p>
-              <div class="flow-bar" aria-label="Aufbau des OAEP-Datenblocks">
-                <div class="flow-segment seg-hash">lHash<br>32 B</div>
-                <div class="flow-segment seg-pad" id="paddingSegment">PS<br>179 B</div>
-                <div class="flow-segment seg-sep">01</div>
-                <div class="flow-segment seg-msg" id="messageSegment">M<br>11 B</div>
-              </div>
-              <div class="input-meta"><span>lHash: 32 Byte</span><span>Auffüllung (PS): <strong id="psLength">179 Byte</strong></span><span>Nachricht: <strong id="oaepMessageLength">11 Byte</strong></span></div>
-            </div>
-            <div class="oaep-flow">
-              <div class="flow-block"><div class="flow-title">Zufallswert · 32 Byte</div><p>Für jede Verschlüsselung wird ein neuer kryptografisch sicherer Zufallswert erzeugt.</p></div>
-              <div class="flow-block"><div class="flow-title">Maskenerzeugung · MGF1</div><p>MGF1 erzeugt mit SHA-256 Masken für den Datenblock und den Zufallswert.</p></div>
-            </div>
+            <div class="flow-block"><div class="flow-title">Datenblock (DB) · 223 Byte</div><p>Der Hashwert des Labels (standardmäßig leer), Auffüllbytes mit dem Wert 0, ein Trennbyte 0x01 und anschließend die Nachrichtenbytes.</p><div class="flow-bar" aria-label="Aufbau des OAEP-Datenblocks"><div class="flow-segment seg-hash">lHash<br>32 B</div><div class="flow-segment seg-pad" id="paddingSegment">PS<br>179 B</div><div class="flow-segment seg-sep">01</div><div class="flow-segment seg-msg" id="messageSegment">M<br>11 B</div></div><div class="input-meta"><span>lHash: 32 Byte</span><span>Auffüllung (PS): <strong id="psLength">179 Byte</strong></span><span>Nachricht: <strong id="oaepMessageLength">11 Byte</strong></span></div></div>
+            <div class="oaep-flow"><div class="flow-block"><div class="flow-title">Zufallswert · 32 Byte</div><p>Für jede Verschlüsselung wird ein neuer kryptografisch sicherer Zufallswert erzeugt.</p></div><div class="flow-block"><div class="flow-title">Maskenerzeugung · MGF1</div><p>MGF1 erzeugt mit SHA-256 Masken für den Datenblock und den Zufallswert.</p></div></div>
             <div class="code-line">DB = lHash || PS || 0x01 || M<br>maskedDB = DB XOR MGF1(seed, 223)<br>maskedSeed = seed XOR MGF1(maskedDB, 32)<br>EM = 0x00 || maskedSeed || maskedDB</div>
-            <div class="callout"><strong>Wichtig:</strong> Die Web-Crypto-API des Browsers führt die OAEP-Kodierung intern aus. Den Zufallswert und die Zwischenergebnisse gibt sie nicht heraus. Diese Seite zeigt deshalb den Aufbau und die aktuellen Byte-Längen, aber keine erfundenen Zwischenwerte.</div>
+            <div class="callout"><strong>Wichtig:</strong> Die Web-Crypto-API des Browsers führt die OAEP-Kodierung intern aus. Die Seite zeigt deshalb den Aufbau und die Byte-Längen, aber keine erfundenen Zwischenwerte.</div>
             <p class="muted-note" id="oaepValidity">Die Nachricht liegt innerhalb der OAEP-Grenze von 190 Byte.</p>
           </div>
         </article>
 
         <h2 class="subheading">Die RSA-Rechenoperation</h2>
-        <p class="intro">Nach der OAEP-Kodierung berechnet RSA eine modulare Potenz mit dem öffentlichen Schlüssel. Bei der Entschlüsselung wird der private Exponent verwendet und anschließend OAEP rückgängig gemacht.</p>
+        <p class="intro">Nach der OAEP-Kodierung berechnet RSA eine modulare Potenz mit dem öffentlichen Schlüssel. Bei der Entschlüsselung wird der private Exponent verwendet.</p>
         <div class="grid-2">
           <article class="card"><div class="card-head"><div><h3>Verschlüsselung mit dem öffentlichen Schlüssel</h3><p>Jeder, der den öffentlichen Schlüssel besitzt, kann Nachrichten verschlüsseln.</p></div></div><div class="card-body"><div class="code-line">c = m<sup>e</sup> mod n</div><p class="muted-note">m ist die OAEP-kodierte Nachricht, e der öffentliche Exponent, n der Modulus und c der Geheimtext als Zahl.</p></div></article>
           <article class="card"><div class="card-head"><div><h3>Entschlüsselung mit dem privaten Schlüssel</h3><p>Nur der passende private Schlüssel kann den Geheimtext entschlüsseln.</p></div></div><div class="card-body"><div class="code-line">m = c<sup>d</sup> mod n</div><p class="muted-note">Der private Exponent d stellt die kodierte Nachricht wieder her. OAEP prüft anschließend die Auffüllung und liefert die ursprünglichen Bytes.</p></div></article>
@@ -288,15 +249,9 @@
             <div class="card-head"><div><h3>Beispielschlüssel</h3><p>Kleine, fest vorgegebene Werte.</p></div><span>NUR ZUM LERNEN</span></div>
             <div class="card-body">
               <div class="key-specs">
-                <div class="spec"><span>Primzahl p</span><strong>61</strong></div>
-                <div class="spec"><span>Primzahl q</span><strong>53</strong></div>
-                <div class="spec"><span>Modulus n = p × q</span><strong>3233</strong></div>
-                <div class="spec"><span>Eulersche Phi-Funktion φ(n)</span><strong>3120</strong></div>
-                <div class="spec"><span>Öffentlicher Exponent e</span><strong>17</strong></div>
-                <div class="spec"><span>Privater Exponent d</span><strong>2753</strong></div>
+                <div class="spec"><span>Primzahl p</span><strong>61</strong></div><div class="spec"><span>Primzahl q</span><strong>53</strong></div><div class="spec"><span>Modulus n = p × q</span><strong>3233</strong></div><div class="spec"><span>Eulersche Phi-Funktion φ(n)</span><strong>3120</strong></div><div class="spec"><span>Öffentlicher Exponent e</span><strong>17</strong></div><div class="spec"><span>Privater Exponent d</span><strong>2753</strong></div>
               </div>
-              <label class="section-label" for="toyMessage">Nachricht als Zahl (0–3232)</label>
-              <input class="math-input" type="number" id="toyMessage" min="0" max="3232" step="1" value="65">
+              <label class="section-label" for="toyMessage">Nachricht als Zahl (0–3232)</label><input class="math-input" type="number" id="toyMessage" min="0" max="3232" step="1" value="65">
               <div class="input-meta"><span>65 ist der ASCII-Code für den Großbuchstaben A.</span><span id="toyInputStatus">Eingabe gültig</span></div>
               <div class="button-row"><button class="btn primary" id="toyCalculate">Berechnung starten</button><button class="btn ghost" id="toyReset">Zurücksetzen</button></div>
               <div class="callout">Dieses Beispiel verwendet einfaches RSA ohne OAEP. Es dient nur dazu, die Mathematik zu zeigen. Verwende solche kleinen Schlüssel niemals zum Schutz echter Daten.</div>
@@ -305,27 +260,102 @@
           <article class="card">
             <div class="card-head"><div><h3>Ergebnis</h3><p>Zuerst mit e verschlüsseln, dann mit d entschlüsseln.</p></div></div>
             <div class="card-body">
-              <div class="math-result">
-                <div class="spec"><span>Klartext m</span><strong id="toyM">65</strong></div>
-                <div class="spec"><span>Geheimtext c</span><strong id="toyC">2790</strong></div>
-                <div class="spec"><span>Wiederhergestelltes m</span><strong id="toyRecovered">65</strong></div>
-              </div>
-              <h4 style="font-size:12px;margin:18px 0 6px">Verschlüsselung · Quadrieren und Multiplizieren</h4>
-              <div class="code-line" id="toyEncryptFormula">65<sup>17</sup> mod 3233 = 2790</div>
-              <div class="steps" id="toyEncryptSteps" aria-label="Schritte der modularen Potenzierung"></div>
-              <h4 style="font-size:12px;margin:18px 0 6px">Entschlüsselung</h4>
-              <div class="code-line" id="toyDecryptFormula">2790<sup>2753</sup> mod 3233 = 65</div>
-              <p class="muted-note">Die Tabelle zeigt die einzelnen Schritte der modularen Potenzierung. Die eigentliche RSA-2048-Berechnung im ersten Bereich übernimmt die Kryptografie-Funktion des Browsers.</p>
+              <div class="math-result"><div class="spec"><span>Klartext m</span><strong id="toyM">65</strong></div><div class="spec"><span>Geheimtext c</span><strong id="toyC">2790</strong></div><div class="spec"><span>Wiederhergestelltes m</span><strong id="toyRecovered">65</strong></div></div>
+              <h4 style="font-size:12px;margin:18px 0 6px">Verschlüsselung · Quadrieren und Multiplizieren</h4><div class="code-line" id="toyEncryptFormula">65<sup>17</sup> mod 3233 = 2790</div><div class="steps" id="toyEncryptSteps" aria-label="Schritte der modularen Potenzierung"></div>
+              <h4 style="font-size:12px;margin:18px 0 6px">Entschlüsselung</h4><div class="code-line" id="toyDecryptFormula">2790<sup>2753</sup> mod 3233 = 65</div>
+              <p class="muted-note">Die Tabelle zeigt einzelne Schritte der modularen Potenzierung. Die eigentliche RSA-2048-Berechnung übernimmt die Kryptografie-Funktion des Browsers.</p>
             </div>
           </article>
         </div>
       </section>
+
+      <section class="panel" id="panel-ecc" role="tabpanel" aria-labelledby="tab-ecc" hidden>
+        <h2 class="subheading" style="margin-top:0">Elliptic Curve Cryptography (ECC)</h2>
+        <p class="intro">ECC verwendet mathematische Eigenschaften elliptischer Kurven für Public-Key-Kryptografie. Diese Demo nutzt die Kurve NIST P-256 (secp256r1) und zeigt zwei wichtige Verfahren: ECDH für den Schlüsselaustausch und ECDSA für digitale Signaturen.</p>
+        <div class="notice"><strong>Kurve und Schlüssel:</strong> P-256 (secp256r1). Die privaten Schlüssel werden nicht exportiert und bleiben im Arbeitsspeicher des Browsers. Ein EC-Schlüssel allein ist noch kein Zertifikat.</div>
+
+        <article class="card">
+          <div class="card-head"><div><h3>ECC-Schlüsselpaare erzeugen</h3><p>ECDH für Schlüsselaustausch und ECDSA für digitale Signaturen.</p></div><div class="key-status" id="eccKeyStatus"><span class="status-light"></span><span id="eccKeyStatusText">Nicht bereit</span></div></div>
+          <div class="card-body">
+            <button class="btn primary" id="eccGenerateButton" style="width:100%" disabled>ECC-Schlüsselpaare erzeugen</button>
+            <div class="key-specs"><div class="spec"><span>Kurve</span><strong>P-256 / secp256r1</strong></div><div class="spec"><span>Schlüsselaustausch</span><strong>ECDH</strong></div><div class="spec"><span>Signatur</span><strong>ECDSA</strong></div><div class="spec"><span>Signatur-Hash</span><strong>SHA-256</strong></div></div>
+            <p class="muted-note">Es werden zwei unabhängige ECDH-Schlüsselpaare (Alice und Bob) und ein ECDSA-Schlüsselpaar erzeugt. Angezeigt werden ausschließlich öffentliche Schlüssel.</p>
+          </div>
+        </article>
+
+        <h2 class="subheading">1. ECDH – gemeinsames Geheimnis erzeugen</h2>
+        <p class="intro">Alice und Bob besitzen jeweils ein eigenes privates und öffentliches EC-Schlüsselpaar. Sie tauschen ihre öffentlichen Schlüssel aus und können anschließend unabhängig dasselbe gemeinsame Geheimnis ableiten. HKDF verarbeitet das ECDH-Ergebnis zu einem AES-Schlüssel.</p>
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head"><div><h3>Alice und Bob</h3><p>Öffentliche ECDH-Schlüssel</p></div></div>
+            <div class="card-body">
+              <div class="key-value"><span class="section-label">Alice · Public Key (Raw)</span><pre class="value-box" id="eccPublicA">Noch kein Schlüssel vorhanden.</pre></div>
+              <div class="key-value"><span class="section-label">Bob · Public Key (Raw)</span><pre class="value-box" id="eccPublicB">Noch kein Schlüssel vorhanden.</pre></div>
+              <p class="muted-note">Die öffentlichen Schlüssel sind EC-Punkte im unkomprimierten Raw-Format. Die privaten Schlüssel werden nicht exportiert.</p>
+              <label class="section-label" for="eccMessage" style="margin-top:14px">Nachricht für die Verschlüsselung</label><textarea id="eccMessage" rows="4" spellcheck="false">Hallo Bob! Dies ist eine ECC-Nachricht.</textarea>
+              <div class="button-row"><button class="btn primary" id="eccEncryptButton" disabled>ECDH & AES-Verschlüsselung starten</button></div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head"><div><h3>Verschlüsselungsergebnis</h3><p>AES-256-GCM mit einem abgeleiteten Schlüssel</p></div></div>
+            <div class="card-body">
+              <div class="result-tile"><h4>ECDH / HKDF</h4><p id="eccEcdhStatus" aria-live="polite">Warte auf die ECDH-Berechnung.</p></div>
+              <div class="key-value"><span class="section-label">HKDF-Salt und AES-IV</span><pre class="value-box" id="eccEcdhMeta">Noch keine Berechnung.</pre></div>
+              <div class="key-value"><span class="section-label">AES-Geheimtext · Base64</span><pre class="output-box" id="eccCipherOutput">Noch kein Geheimtext vorhanden.</pre></div>
+              <div class="key-value"><span class="section-label">Entschlüsselte Nachricht</span><div class="result-tile"><p id="eccRecoveredOutput" aria-live="polite">Noch nichts entschlüsselt.</p></div></div>
+            </div>
+          </article>
+        </div>
+
+        <h2 class="subheading">2. ECDSA – digitale Signaturen</h2>
+        <p class="intro">ECDSA verwendet einen privaten Schlüssel zum Signieren und den zugehörigen öffentlichen Schlüssel zur Verifikation. Die Signatur kann Integrität und den Besitz des passenden privaten Schlüssels nachweisen; sie verschlüsselt die Nachricht nicht.</p>
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head"><div><h3>Nachricht signieren</h3><p>Signatur mit dem privaten ECDSA-Schlüssel</p></div></div>
+            <div class="card-body">
+              <div class="key-value"><span class="section-label">Öffentlicher ECDSA-Schlüssel</span><pre class="value-box" id="eccEcdsaPublic">Noch kein Schlüssel vorhanden.</pre></div>
+              <label class="section-label" for="eccSignMessage" style="margin-top:14px">Zu signierende Nachricht</label><textarea id="eccSignMessage" rows="4" spellcheck="false">Diese Nachricht wurde mit ECDSA signiert.</textarea>
+              <div class="button-row"><button class="btn primary" id="eccSignButton" disabled>Nachricht signieren</button></div>
+              <div class="key-value"><span class="section-label">Digitale Signatur · Base64</span><pre class="output-box" id="eccSignatureOutput">Noch keine Signatur vorhanden.</pre></div>
+              <p id="eccSignStatus" class="muted-note" aria-live="polite">Warte auf eine Signatur.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head"><div><h3>Signatur überprüfen</h3><p>Verifikation mit dem öffentlichen ECDSA-Schlüssel</p></div></div>
+            <div class="card-body">
+              <p class="muted-note">Prüfe die Signatur mit dem öffentlichen Schlüssel. Ändere den Nachrichtentext nach dem Signieren und starte die Überprüfung erneut, um eine fehlgeschlagene Integritätsprüfung zu sehen.</p>
+              <div class="button-row"><button class="btn primary" id="eccVerifyButton" disabled>Signatur überprüfen</button></div>
+              <div class="result-grid"><div class="result-tile"><h4>Verifikation</h4><p id="eccVerifyStatus" aria-live="polite">Noch keine Prüfung durchgeführt.</p></div><div class="result-tile"><h4>Erwartetes Ergebnis</h4><p>Unveränderte Nachricht: gültig. Veränderte Nachricht: ungültig.</p></div></div>
+            </div>
+          </article>
+        </div>
+
+        <h2 class="subheading">3. ECC in X.509-Zertifikaten</h2>
+        <p class="intro">Ein ECC-Zertifikat verbindet einen öffentlichen elliptischen Kurvenschlüssel mit einer Identität. Eine Zertifizierungsstelle (CA) signiert die Zertifikatsinformationen. Browser prüfen darüber hinaus unter anderem die Zertifikatskette, den Hostnamen und die Gültigkeitsdauer.</p>
+        <article class="card">
+          <div class="card-head"><div><h3>Aufbau eines ECC-Zertifikats</h3><p>Vereinfachte Darstellung eines X.509-v3-Zertifikats</p></div><span>X.509 v3</span></div>
+          <div class="card-body">
+            <div class="key-specs"><div class="spec"><span>Subject Public Key</span><strong>EC / P-256</strong></div><div class="spec"><span>Public-Key-Algorithmus</span><strong>id-ecPublicKey</strong></div><div class="spec"><span>Beispiel für CA-Signatur</span><strong>ECDSA / SHA-256</strong></div><div class="spec"><span>Zertifikatsformat</span><strong>DER / PEM</strong></div></div>
+            <div class="flow-block"><div class="flow-title">Wichtige Zertifikatsfelder</div>
+              <div class="cert-fields">
+                <div class="cert-field"><strong>01</strong><strong>Subject</strong><span>Identität des Zertifikatsinhabers</span><span>z. B. example.com</span></div>
+                <div class="cert-field"><strong>02</strong><strong>Issuer</strong><span>Ausstellende Zertifizierungsstelle</span><span>z. B. eine öffentliche CA</span></div>
+                <div class="cert-field"><strong>03</strong><strong>Validity</strong><span>Gültigkeitszeitraum</span><span>Not Before / Not After</span></div>
+                <div class="cert-field"><strong>04</strong><strong>SPKI</strong><span>Öffentlicher elliptischer Kurvenschlüssel</span><span>id-ecPublicKey + secp256r1</span></div>
+                <div class="cert-field"><strong>05</strong><strong>Extensions</strong><span>Zusätzliche Verwendungs- und Identitätsangaben</span><span>z. B. Subject Alternative Name</span></div>
+                <div class="cert-field"><strong>06</strong><strong>Signature</strong><span>Signatur über den Zertifikatsinhalt</span><span>z. B. ecdsa-with-SHA256</span></div>
+              </div>
+            </div>
+            <div class="callout"><strong>Wie funktioniert die Vertrauensprüfung?</strong> Der Browser validiert die Signaturen entlang der Zertifikatskette bis zu einem vertrauenswürdigen Vertrauensanker. Zusätzlich prüft er unter anderem Gültigkeitszeitraum, Hostname, Verwendungszweck und relevante Zertifikatserweiterungen.</div>
+            <div class="callout"><strong>Wichtige Unterscheidung:</strong> Die Kurve des öffentlichen Schlüssels im Zertifikat und der Algorithmus, mit dem die CA das Zertifikat signiert, sind zwei getrennte Eigenschaften. Ein Zertifikat mit einem EC-Public-Key kann beispielsweise auch von einer CA mit RSA signiert worden sein.</div>
+            <p class="muted-note">Dies ist eine schematische Darstellung, kein ausgestelltes oder validiertes X.509-Zertifikat. Die Web-Crypto-API erzeugt Schlüssel und Signaturen, stellt aber keine vollständigen X.509-Zertifikate aus.</p>
+          </div>
+        </article>
+        <div class="callout"><strong>Zusammenfassung:</strong> ECDH ermöglicht den gemeinsamen Schlüsselaustausch. HKDF leitet daraus einen symmetrischen Schlüssel ab. AES-GCM verschlüsselt die eigentlichen Daten. ECDSA ermöglicht digitale Signaturen. X.509-Zertifikate binden öffentliche Schlüssel an überprüfbare Identitäten.</div>
+      </section>
     </main>
 
-    <footer class="footer">
-      <span>RSA-2048 · Läuft lokal im Browser · Keine externen Bibliotheken oder Analysewerkzeuge</span>
-      <span>RSA-OAEP / SHA-256 · Web-Crypto-API</span>
-    </footer>
+    <footer class="footer"><span>RSA-2048 & ECC · Läuft lokal im Browser · Keine externen Bibliotheken oder Analysewerkzeuge</span><span>RSA-OAEP · ECDH · ECDSA · HKDF · AES-GCM · Web-Crypto-API</span></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite">Kopiert</div>
 
@@ -336,8 +366,6 @@
       const encoder = new TextEncoder();
       const decoder = new TextDecoder('utf-8', { fatal: true });
       const MAX_PLAINTEXT_BYTES = 190;
-      const KEY_BYTES = 256;
-      const HASH_BYTES = 32;
       const state = {
         keyPair: null,
         publicModulusHex: '',
@@ -347,7 +375,7 @@
         outputFormat: 'base64',
         lastEncryptedText: ''
       };
-
+      const eccState = { ecdhA: null, ecdhB: null, ecdsa: null, signature: null };
       const $ = (id) => document.getElementById(id);
       const messageInput = $('messageInput');
       const generateButton = $('generateButton');
@@ -362,26 +390,20 @@
         window.clearTimeout(showToast.timer);
         showToast.timer = window.setTimeout(() => toast.classList.remove('show'), 1700);
       }
-
       function bytesToHex(bytes) {
         return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       }
-
       function bytesToBase64(bytes) {
         let binary = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        }
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return btoa(binary);
       }
-
       function base64UrlToBytes(value) {
         const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
         const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
         const binary = atob(padded);
         return Uint8Array.from(binary, (char) => char.charCodeAt(0));
       }
-
       function setOperationStatus(message, kind = '') {
         const target = $('operationStatus');
         target.textContent = message;
@@ -406,7 +428,6 @@
           $('cipherContext').textContent = 'Verschlüsselung abgeschlossen. Dies ist der echte RSA-OAEP-Geheimtext aus diesem Browser.';
         }
       }
-
       function renderByteExplorer(bytes) {
         $('byteExplorerCount').textContent = `${bytes.length} Byte`;
         const grid = $('byteGrid');
@@ -414,40 +435,24 @@
         const shown = bytes.subarray(0, 192);
         for (let offset = 0; offset < shown.length; offset += 16) {
           const slice = shown.subarray(offset, Math.min(offset + 16, shown.length));
-          const row = document.createElement('div');
-          row.className = 'byte-row';
-          const index = document.createElement('span');
-          index.className = 'byte-offset';
-          index.textContent = offset.toString(16).padStart(4, '0');
-          const hex = document.createElement('span');
-          hex.className = 'byte-hex';
-          hex.textContent = Array.from(slice, (b) => b.toString(16).padStart(2, '0')).join(' ');
-          const ascii = document.createElement('span');
-          ascii.className = 'byte-ascii';
-          ascii.textContent = Array.from(slice, (b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : '·').join('');
-          row.append(index, hex, ascii);
-          grid.append(row);
+          const row = document.createElement('div'); row.className = 'byte-row';
+          const index = document.createElement('span'); index.className = 'byte-offset'; index.textContent = offset.toString(16).padStart(4, '0');
+          const hex = document.createElement('span'); hex.className = 'byte-hex'; hex.textContent = Array.from(slice, (b) => b.toString(16).padStart(2, '0')).join(' ');
+          const ascii = document.createElement('span'); ascii.className = 'byte-ascii'; ascii.textContent = Array.from(slice, (b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : '·').join('');
+          row.append(index, hex, ascii); grid.append(row);
         }
-        if (!bytes.length) {
-          const empty = document.createElement('div');
-          empty.className = 'empty-output';
-          empty.textContent = 'Die Nachricht ist leer (0 Byte).';
-          grid.append(empty);
-        }
-        $('byteExplorerNote').textContent = bytes.length > 192
-          ? `Die ersten 192 von ${bytes.length} Byte werden angezeigt.`
-          : `Alle ${bytes.length} Byte werden angezeigt.`;
+        if (!bytes.length) { const empty = document.createElement('div'); empty.className = 'empty-output'; empty.textContent = 'Die Nachricht ist leer (0 Byte).'; grid.append(empty); }
+        $('byteExplorerNote').textContent = bytes.length > 192 ? `Die ersten 192 von ${bytes.length} Byte werden angezeigt.` : `Alle ${bytes.length} Byte werden angezeigt.`;
       }
-
       function updateOaepLengths(messageLength) {
         const valid = messageLength <= MAX_PLAINTEXT_BYTES;
         const psLength = Math.max(0, MAX_PLAINTEXT_BYTES - messageLength);
         $('psLength').textContent = `${psLength} Byte`;
         $('oaepMessageLength').textContent = `${messageLength} Byte`;
-        $('paddingSegment').innerHTML = psLength ? `PS<br>${psLength} B` : '';
-        $('paddingSegment').style.flex = `${psLength} 0 0px`;
-        $('messageSegment').innerHTML = messageLength ? `M<br>${messageLength} B` : '';
-        $('messageSegment').style.flex = `${messageLength} 0 0px`;
+        $('paddingSegment').textContent = psLength ? `PS ${psLength} B` : '';
+        $('paddingSegment').style.flex = `${Math.max(psLength, 0.1)} 0 0px`;
+        $('messageSegment').textContent = messageLength ? `M ${messageLength} B` : '';
+        $('messageSegment').style.flex = `${Math.max(messageLength, 0.1)} 0 0px`;
         $('oaepValidity').textContent = valid
           ? `Die Nachricht passt: PS enthält ${psLength} Nullbytes.`
           : `Zu lang für RSA-OAEP/SHA-256: ${messageLength} Byte überschreiten das Maximum um ${messageLength - MAX_PLAINTEXT_BYTES} Byte.`;
@@ -455,139 +460,76 @@
       }
 
       async function generateKeyPair() {
-        if (!cryptoAvailable) {
-          setOperationStatus('Web Crypto ist nicht verfügbar. Öffne diese Seite mit einem aktuellen Browser über HTTPS.', 'error-text');
-          return;
-        }
+        if (!cryptoAvailable) { setOperationStatus('Web Crypto ist nicht verfügbar. Öffne diese Seite mit einem aktuellen Browser über HTTPS oder localhost.', 'error-text'); return; }
         generateButton.disabled = true;
         generateButton.innerHTML = '<span class="spinner" aria-hidden="true"></span> 2048-Bit-Schlüssel wird erzeugt …';
         setOperationStatus('Neues RSA-2048-Schlüsselpaar wird erzeugt …');
         try {
-          const pair = await window.crypto.subtle.generateKey(
-            {
-              name: 'RSA-OAEP',
-              modulusLength: 2048,
-              publicExponent: new Uint8Array([1, 0, 1]),
-              hash: 'SHA-256'
-            },
-            false,
-            ['encrypt', 'decrypt']
-          );
+          const pair = await window.crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['encrypt', 'decrypt']);
           const publicJwk = await window.crypto.subtle.exportKey('jwk', pair.publicKey);
           const modulusBytes = base64UrlToBytes(publicJwk.n);
+          const exponentBytes = base64UrlToBytes(publicJwk.e);
           state.keyPair = pair;
           state.publicModulusHex = bytesToHex(modulusBytes);
-          state.ciphertext = null;
-          state.ciphertextBase64 = '';
-          state.ciphertextHex = '';
-          state.lastEncryptedText = '';
+          state.ciphertext = null; state.ciphertextBase64 = ''; state.ciphertextHex = ''; state.lastEncryptedText = '';
           $('publicModulus').textContent = state.publicModulusHex.match(/.{1,64}/g)?.join('\n') || state.publicModulusHex;
-          $('publicExponent').textContent = `${parseInt(bytesToHex(base64UrlToBytes(publicJwk.e)), 16)} (0x${bytesToHex(base64UrlToBytes(publicJwk.e))})`;
-          $('keyStatus').classList.add('ready');
-          $('keyStatusText').textContent = 'Schlüsselpaar bereit';
-          $('copyModulusButton').disabled = false;
-          $('copyExponentButton').disabled = false;
-          $('decryptButton').disabled = true;
-          $('copyCipherButton').disabled = true;
+          $('publicExponent').textContent = `${parseInt(bytesToHex(exponentBytes), 16)} (0x${bytesToHex(exponentBytes)})`;
+          $('keyStatus').classList.add('ready'); $('keyStatusText').textContent = 'Schlüsselpaar bereit';
+          $('copyModulusButton').disabled = false; $('copyExponentButton').disabled = false;
+          decryptButton.disabled = true; $('copyCipherButton').disabled = true;
           $('cipherOutput').textContent = 'Noch kein Geheimtext vorhanden. Verschlüssele eine Nachricht mit diesem Schlüsselpaar.';
           $('decryptOutput').textContent = 'Noch nichts entschlüsselt.';
           $('cipherContext').textContent = 'Das neue Schlüsselpaar ist bereit. Verschlüssele eine Nachricht, um einen Geheimtext zu erzeugen.';
           setOperationStatus('RSA-2048-Schlüsselpaar wurde erfolgreich erzeugt.', 'success-text');
-          updateMessageViews();
-          showToast('Neues RSA-2048-Schlüsselpaar erzeugt');
+          updateMessageViews(); showToast('Neues RSA-2048-Schlüsselpaar erzeugt');
         } catch (error) {
-          console.error(error);
-          setOperationStatus(`Schlüsselerzeugung fehlgeschlagen: ${error.message || error}`, 'error-text');
-        } finally {
-          generateButton.disabled = false;
-          generateButton.textContent = 'Neues RSA-2048-Schlüsselpaar erzeugen';
-        }
+          console.error(error); setOperationStatus(`Schlüsselerzeugung fehlgeschlagen: ${error.message || error}`, 'error-text');
+        } finally { generateButton.disabled = false; generateButton.textContent = 'Neues RSA-2048-Schlüsselpaar erzeugen'; }
       }
-
       async function encryptMessage() {
         if (!state.keyPair) return;
-        const plaintext = messageInput.value;
-        const bytes = encoder.encode(plaintext);
-        if (bytes.length > MAX_PLAINTEXT_BYTES) {
-          setOperationStatus(`Die Nachricht überschreitet die OAEP-Grenze um ${bytes.length - MAX_PLAINTEXT_BYTES} Byte.`, 'error-text');
-          return;
-        }
-        encryptButton.disabled = true;
-        encryptButton.textContent = 'Wird verschlüsselt …';
+        const plaintext = messageInput.value; const bytes = encoder.encode(plaintext);
+        if (bytes.length > MAX_PLAINTEXT_BYTES) { setOperationStatus(`Die Nachricht überschreitet die OAEP-Grenze um ${bytes.length - MAX_PLAINTEXT_BYTES} Byte.`, 'error-text'); return; }
+        encryptButton.disabled = true; encryptButton.textContent = 'Wird verschlüsselt …';
         try {
           const encrypted = await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, state.keyPair.publicKey, bytes);
-          state.ciphertext = new Uint8Array(encrypted);
-          state.ciphertextBase64 = bytesToBase64(state.ciphertext);
-          state.ciphertextHex = bytesToHex(state.ciphertext);
-          state.lastEncryptedText = plaintext;
-          renderCiphertext();
-          decryptButton.disabled = false;
-          $('copyCipherButton').disabled = false;
+          state.ciphertext = new Uint8Array(encrypted); state.ciphertextBase64 = bytesToBase64(state.ciphertext); state.ciphertextHex = bytesToHex(state.ciphertext); state.lastEncryptedText = plaintext;
+          renderCiphertext(); decryptButton.disabled = false; $('copyCipherButton').disabled = false;
           $('decryptOutput').textContent = 'Bereit zur Entschlüsselung mit dem passenden privaten Schlüssel.';
           $('cipherContext').textContent = 'Verschlüsselung abgeschlossen. Dies ist der echte RSA-OAEP-Geheimtext aus diesem Browser.';
-          $('operationStatus').textContent = `${bytes.length} Byte Klartext wurden in ${state.ciphertext.length} Byte Geheimtext umgewandelt.`;
-          $('operationStatus').className = 'success-text';
-        } catch (error) {
-          console.error(error);
-          setOperationStatus(`Verschlüsselung fehlgeschlagen: ${error.message || error}`, 'error-text');
-        } finally {
-          encryptButton.textContent = 'Nachricht verschlüsseln →';
-          updateMessageViews();
-        }
+          $('operationStatus').textContent = `${bytes.length} Byte Klartext wurden in ${state.ciphertext.length} Byte Geheimtext umgewandelt.`; $('operationStatus').className = 'success-text';
+        } catch (error) { console.error(error); setOperationStatus(`Verschlüsselung fehlgeschlagen: ${error.message || error}`, 'error-text'); }
+        finally { encryptButton.textContent = 'Nachricht verschlüsseln →'; updateMessageViews(); }
       }
-
       function renderCiphertext() {
         const output = state.outputFormat === 'base64' ? state.ciphertextBase64 : state.ciphertextHex;
-        $('cipherOutput').textContent = state.outputFormat === 'hex'
-          ? output.match(/.{1,64}/g)?.join('\n') || output
-          : output.match(/.{1,64}/g)?.join('\n') || output;
-        document.querySelectorAll('.output-tab').forEach((button) => {
-          button.setAttribute('aria-pressed', String(button.dataset.format === state.outputFormat));
-        });
+        $('cipherOutput').textContent = output.match(/.{1,64}/g)?.join('\n') || output;
+        document.querySelectorAll('.output-tab').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.format === state.outputFormat)));
       }
-
       async function decryptMessage() {
         if (!state.keyPair || !state.ciphertext) return;
-        decryptButton.disabled = true;
-        decryptButton.textContent = 'Wird entschlüsselt …';
+        decryptButton.disabled = true; decryptButton.textContent = 'Wird entschlüsselt …';
         try {
-          const decrypted = await window.crypto.subtle.decrypt(
-            { name: 'RSA-OAEP' },
-            state.keyPair.privateKey,
-            state.ciphertext
-          );
+          const decrypted = await window.crypto.subtle.decrypt({ name: 'RSA-OAEP' }, state.keyPair.privateKey, state.ciphertext);
           const recovered = decoder.decode(decrypted);
-          $('decryptOutput').textContent = recovered.length ? `“${recovered}”` : '(Leere Nachricht erfolgreich wiederhergestellt.)';
-          $('decryptOutput').className = 'success-text';
-          setOperationStatus(`Entschlüsselung erfolgreich. ${decrypted.byteLength} Byte Klartext wurden wiederhergestellt.`, 'success-text');
+          $('decryptOutput').textContent = recovered.length ? `„${recovered}“` : '(Leere Nachricht erfolgreich wiederhergestellt.)';
+          $('decryptOutput').className = 'success-text'; setOperationStatus(`Entschlüsselung erfolgreich. ${decrypted.byteLength} Byte Klartext wurden wiederhergestellt.`, 'success-text');
         } catch (error) {
-          console.error(error);
-          $('decryptOutput').textContent = 'Entschlüsselung fehlgeschlagen. Der Geheimtext gehört möglicherweise nicht zu diesem Schlüsselpaar.';
-          $('decryptOutput').className = 'error-text';
-          setOperationStatus(`Entschlüsselung fehlgeschlagen: ${error.message || error}`, 'error-text');
-        } finally {
-          decryptButton.disabled = false;
-          decryptButton.textContent = 'Geheimtext entschlüsseln';
-        }
+          console.error(error); $('decryptOutput').textContent = 'Entschlüsselung fehlgeschlagen. Der Geheimtext gehört möglicherweise nicht zu diesem Schlüsselpaar.'; $('decryptOutput').className = 'error-text'; setOperationStatus(`Entschlüsselung fehlgeschlagen: ${error.message || error}`, 'error-text');
+        } finally { decryptButton.disabled = false; decryptButton.textContent = 'Geheimtext entschlüsseln'; }
       }
-
       async function copyText(text, label) {
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast(`${label} kopiert`);
-        } catch (error) {
-          showToast('Zugriff auf die Zwischenablage ist in diesem Browser nicht verfügbar.');
-        }
+        try { await navigator.clipboard.writeText(text); showToast(`${label} kopiert`); }
+        catch (error) { showToast('Zugriff auf die Zwischenablage ist in diesem Browser nicht verfügbar.'); }
       }
 
-      // Navigation between the three self-contained learning views.
+      // Navigation between the four self-contained learning views.
       document.querySelectorAll('.tab').forEach((tab) => {
         tab.addEventListener('click', () => {
           document.querySelectorAll('.tab').forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
           document.querySelectorAll('.panel').forEach((panel) => { panel.hidden = panel.id !== `panel-${tab.dataset.tab}`; });
         });
       });
-
       generateButton.addEventListener('click', generateKeyPair);
       encryptButton.addEventListener('click', encryptMessage);
       decryptButton.addEventListener('click', decryptMessage);
@@ -597,78 +539,165 @@
       $('copyCipherButton').addEventListener('click', () => copyText(state.outputFormat === 'base64' ? state.ciphertextBase64 : state.ciphertextHex, 'Geheimtext'));
       document.querySelectorAll('.output-tab').forEach((button) => button.addEventListener('click', () => {
         state.outputFormat = button.dataset.format;
-        if (state.ciphertext) renderCiphertext();
-        else document.querySelectorAll('.output-tab').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        if (state.ciphertext) renderCiphertext(); else document.querySelectorAll('.output-tab').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
       }));
 
       // Small, intentionally insecure textbook-RSA example for visualizing modular arithmetic.
       const TOY = { n: 3233n, e: 17n, d: 2753n };
       function modPowWithTrace(base, exponent, modulus) {
-        let result = 1n;
-        let factor = base % modulus;
-        let exp = exponent;
-        const rows = [];
-        let index = 0;
+        let result = 1n; let factor = base % modulus; let exp = exponent; const rows = []; let index = 0;
         while (exp > 0n) {
           const bit = exp & 1n;
           if (bit === 1n) result = (result * factor) % modulus;
-          const accumulator = result;
-          const squared = (factor * factor) % modulus;
+          const accumulator = result; const squared = (factor * factor) % modulus;
           rows.push({ index, bit: bit.toString(), accumulator: accumulator.toString(), squared: squared.toString() });
-          factor = squared;
-          exp >>= 1n;
-          index += 1;
+          factor = squared; exp >>= 1n; index += 1;
         }
         return { result, rows };
       }
-
       function renderSteps(rows, targetId) {
-        const target = $(targetId);
-        target.replaceChildren();
-        const header = document.createElement('div');
-        header.className = 'step-row header';
-        ['Schritt', 'Bit', 'Zwischenwert', 'Nächstes Quadrat'].forEach((text) => {
-          const span = document.createElement('span'); span.textContent = text; header.append(span);
-        });
+        const target = $(targetId); target.replaceChildren();
+        const header = document.createElement('div'); header.className = 'step-row header';
+        ['Schritt', 'Bit', 'Zwischenwert', 'Nächstes Quadrat'].forEach((text) => { const span = document.createElement('span'); span.textContent = text; header.append(span); });
         target.append(header);
-        rows.forEach((row) => {
-          const line = document.createElement('div'); line.className = 'step-row';
-          [row.index, row.bit, row.accumulator, row.squared].forEach((value) => {
-            const span = document.createElement('span'); span.textContent = String(value); line.append(span);
-          });
-          target.append(line);
-        });
+        rows.forEach((row) => { const line = document.createElement('div'); line.className = 'step-row'; [row.index, row.bit, row.accumulator, row.squared].forEach((value) => { const span = document.createElement('span'); span.textContent = String(value); line.append(span); }); target.append(line); });
       }
-
       function runToyCalculation() {
-        const raw = $('toyMessage').value;
-        const message = Number(raw);
-        const status = $('toyInputStatus');
-        if (!Number.isInteger(message) || message < 0 || message >= Number(TOY.n)) {
-          status.textContent = 'Gib eine ganze Zahl zwischen 0 und 3232 ein.';
-          status.className = 'error-text';
-          return;
-        }
-        status.textContent = 'Eingabe gültig';
-        status.className = 'success-text';
-        const encrypted = modPowWithTrace(BigInt(message), TOY.e, TOY.n);
-        const decrypted = modPowWithTrace(encrypted.result, TOY.d, TOY.n);
-        $('toyM').textContent = String(message);
-        $('toyC').textContent = encrypted.result.toString();
-        $('toyRecovered').textContent = decrypted.result.toString();
-        $('toyEncryptFormula').textContent = `${message}^17 mod 3233 = ${encrypted.result.toString()}`;
-        $('toyDecryptFormula').textContent = `${encrypted.result.toString()}^2753 mod 3233 = ${decrypted.result.toString()}`;
+        const message = Number($('toyMessage').value); const status = $('toyInputStatus');
+        if (!Number.isInteger(message) || message < 0 || message >= Number(TOY.n)) { status.textContent = 'Gib eine ganze Zahl zwischen 0 und 3232 ein.'; status.className = 'error-text'; return; }
+        status.textContent = 'Eingabe gültig'; status.className = 'success-text';
+        const encrypted = modPowWithTrace(BigInt(message), TOY.e, TOY.n); const decrypted = modPowWithTrace(encrypted.result, TOY.d, TOY.n);
+        $('toyM').textContent = String(message); $('toyC').textContent = encrypted.result.toString(); $('toyRecovered').textContent = decrypted.result.toString();
+        $('toyEncryptFormula').textContent = `${message}^17 mod 3233 = ${encrypted.result.toString()}`; $('toyDecryptFormula').textContent = `${encrypted.result.toString()}^2753 mod 3233 = ${decrypted.result.toString()}`;
         renderSteps(encrypted.rows, 'toyEncryptSteps');
       }
       $('toyCalculate').addEventListener('click', runToyCalculation);
       $('toyMessage').addEventListener('keydown', (event) => { if (event.key === 'Enter') runToyCalculation(); });
       $('toyReset').addEventListener('click', () => { $('toyMessage').value = '65'; runToyCalculation(); });
 
+      // ------------------------------------------------------
+      // ECC: ECDH + HKDF + AES-GCM and ECDSA
+      // ------------------------------------------------------
+      async function deriveEccAesKey(privateKey, peerPublicKey, salt, usage) {
+        const sharedSecret = await window.crypto.subtle.deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 256);
+        const keyMaterial = await window.crypto.subtle.importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey']);
+        return window.crypto.subtle.deriveKey(
+          { name: 'HKDF', hash: 'SHA-256', salt, info: encoder.encode('RSA-ECC-Learning-Demo-AES-GCM-v1') },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          [usage]
+        );
+      }
+
+      async function generateEccKeys() {
+        if (!cryptoAvailable) return;
+        const button = $('eccGenerateButton'); button.disabled = true; button.textContent = 'ECC-Schlüssel werden erzeugt …';
+        $('eccKeyStatusText').textContent = 'Erzeuge Schlüssel …'; $('eccKeyStatus').classList.remove('ready');
+        $('eccEncryptButton').disabled = true; $('eccSignButton').disabled = true; $('eccVerifyButton').disabled = true;
+        try {
+          const [alice, bob, signing] = await Promise.all([
+            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']),
+            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']),
+            window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
+          ]);
+          eccState.ecdhA = alice; eccState.ecdhB = bob; eccState.ecdsa = signing; eccState.signature = null;
+          const [publicA, publicB, publicEcdsa] = await Promise.all([
+            window.crypto.subtle.exportKey('raw', alice.publicKey),
+            window.crypto.subtle.exportKey('raw', bob.publicKey),
+            window.crypto.subtle.exportKey('raw', signing.publicKey)
+          ]);
+          $('eccPublicA').textContent = bytesToHex(new Uint8Array(publicA));
+          $('eccPublicB').textContent = bytesToHex(new Uint8Array(publicB));
+          $('eccEcdsaPublic').textContent = bytesToHex(new Uint8Array(publicEcdsa));
+          $('eccKeyStatus').classList.add('ready'); $('eccKeyStatusText').textContent = 'ECC-Schlüssel bereit';
+          $('eccEncryptButton').disabled = false; $('eccSignButton').disabled = false;
+          $('eccCipherOutput').textContent = 'Bereit für die ECDH-Schlüsselableitung.';
+          $('eccRecoveredOutput').textContent = 'Noch nichts entschlüsselt.'; $('eccRecoveredOutput').className = '';
+          $('eccSignatureOutput').textContent = 'Noch keine Signatur vorhanden.';
+          $('eccVerifyStatus').textContent = 'Noch keine Prüfung durchgeführt.'; $('eccVerifyStatus').className = '';
+          $('eccEcdhStatus').textContent = 'Beide ECDH-Schlüsselpaare und das ECDSA-Schlüsselpaar wurden erzeugt.'; $('eccEcdhStatus').className = '';
+          $('eccEcdhMeta').textContent = 'Noch keine Berechnung.';
+          $('eccSignStatus').textContent = 'ECDSA ist bereit.'; $('eccSignStatus').className = 'muted-note';
+          showToast('ECC-Schlüsselpaare erzeugt');
+        } catch (error) {
+          console.error(error); $('eccKeyStatusText').textContent = 'Schlüsselerzeugung fehlgeschlagen';
+          $('eccEcdhStatus').textContent = `Fehler: ${error.message || error}`; $('eccEcdhStatus').className = 'error-text';
+        } finally { button.disabled = !cryptoAvailable; button.textContent = 'Neue ECC-Schlüsselpaare erzeugen'; }
+      }
+
+      async function runEccEncryption() {
+        if (!eccState.ecdhA || !eccState.ecdhB) return;
+        const button = $('eccEncryptButton'); button.disabled = true; button.textContent = 'ECDH wird ausgeführt …';
+        try {
+          const salt = window.crypto.getRandomValues(new Uint8Array(16));
+          // Alice derives an encryption key; Bob independently derives the matching decryption key.
+          const [aliceKey, bobKey] = await Promise.all([
+            deriveEccAesKey(eccState.ecdhA.privateKey, eccState.ecdhB.publicKey, salt, 'encrypt'),
+            deriveEccAesKey(eccState.ecdhB.privateKey, eccState.ecdhA.publicKey, salt, 'decrypt')
+          ]);
+          const iv = window.crypto.getRandomValues(new Uint8Array(12));
+          const plaintext = encoder.encode($('eccMessage').value);
+          const encrypted = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aliceKey, plaintext);
+          const decrypted = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, bobKey, encrypted);
+          const recovered = decoder.decode(decrypted);
+          $('eccEcdhMeta').textContent = `HKDF-Salt (16 Byte):\n${bytesToHex(salt)}\n\nAES-GCM-IV (12 Byte):\n${bytesToHex(iv)}`;
+          $('eccCipherOutput').textContent = bytesToBase64(new Uint8Array(encrypted));
+          $('eccRecoveredOutput').textContent = recovered.length ? `„${recovered}“` : '(Leere Nachricht erfolgreich wiederhergestellt.)';
+          $('eccRecoveredOutput').className = 'success-text';
+          $('eccEcdhStatus').textContent = 'Erfolgreich: Alice und Bob haben unabhängig denselben AES-256-Schlüssel abgeleitet. Alice hat verschlüsselt und Bob hat authentifiziert entschlüsselt.';
+          $('eccEcdhStatus').className = 'success-text';
+        } catch (error) {
+          console.error(error); $('eccEcdhStatus').textContent = `ECDH/AES fehlgeschlagen: ${error.message || error}`; $('eccEcdhStatus').className = 'error-text';
+          $('eccRecoveredOutput').textContent = 'Entschlüsselung fehlgeschlagen.'; $('eccRecoveredOutput').className = 'error-text';
+        } finally { button.disabled = false; button.textContent = 'ECDH & AES-Verschlüsselung starten'; }
+      }
+
+      async function signEccMessage() {
+        if (!eccState.ecdsa) return;
+        const button = $('eccSignButton'); button.disabled = true; button.textContent = 'Signiere Nachricht …';
+        try {
+          const message = encoder.encode($('eccSignMessage').value);
+          const signature = await window.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, eccState.ecdsa.privateKey, message);
+          eccState.signature = new Uint8Array(signature);
+          $('eccSignatureOutput').textContent = bytesToBase64(eccState.signature);
+          $('eccSignStatus').textContent = `Signatur erfolgreich erzeugt (${eccState.signature.length} Byte, Web-Crypto-API-Rohformat).`;
+          $('eccSignStatus').className = 'muted-note success-text';
+          $('eccVerifyButton').disabled = false;
+          $('eccVerifyStatus').textContent = 'Signatur bereit. Überprüfe die aktuelle Nachricht.'; $('eccVerifyStatus').className = '';
+        } catch (error) {
+          console.error(error); $('eccSignStatus').textContent = `Signieren fehlgeschlagen: ${error.message || error}`; $('eccSignStatus').className = 'muted-note error-text';
+        } finally { button.disabled = false; button.textContent = 'Nachricht signieren'; }
+      }
+
+      async function verifyEccSignature() {
+        if (!eccState.ecdsa || !eccState.signature) return;
+        const button = $('eccVerifyButton'); button.disabled = true; button.textContent = 'Überprüfe Signatur …';
+        try {
+          const currentMessage = encoder.encode($('eccSignMessage').value);
+          const valid = await window.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, eccState.ecdsa.publicKey, eccState.signature, currentMessage);
+          if (valid) {
+            $('eccVerifyStatus').textContent = 'GÜLTIG: Die Signatur gehört zu genau dieser Nachricht.'; $('eccVerifyStatus').className = 'success-text';
+          } else {
+            $('eccVerifyStatus').textContent = 'UNGÜLTIG: Die Nachricht wurde verändert oder die Signatur gehört nicht zu dieser Nachricht.'; $('eccVerifyStatus').className = 'error-text';
+          }
+        } catch (error) {
+          console.error(error); $('eccVerifyStatus').textContent = `Verifikation fehlgeschlagen: ${error.message || error}`; $('eccVerifyStatus').className = 'error-text';
+        } finally { button.disabled = false; button.textContent = 'Signatur überprüfen'; }
+      }
+      $('eccGenerateButton').addEventListener('click', generateEccKeys);
+      $('eccEncryptButton').addEventListener('click', runEccEncryption);
+      $('eccSignButton').addEventListener('click', signEccMessage);
+      $('eccVerifyButton').addEventListener('click', verifyEccSignature);
+
       if (!cryptoAvailable) {
-        generateButton.disabled = true;
-        generateButton.textContent = 'Web Crypto nicht verfügbar – HTTPS verwenden';
-        setOperationStatus('Dieser Browser stellt Web Crypto nicht bereit. Öffne die veröffentlichte GitHub-Pages-Seite über HTTPS.', 'error-text');
+        generateButton.disabled = true; generateButton.textContent = 'Web Crypto nicht verfügbar – HTTPS verwenden';
+        setOperationStatus('Dieser Browser stellt Web Crypto nicht bereit. Öffne die Seite über HTTPS oder localhost.', 'error-text');
         $('keyStatusText').textContent = 'HTTPS erforderlich';
+        $('eccGenerateButton').disabled = true; $('eccEncryptButton').disabled = true; $('eccSignButton').disabled = true; $('eccVerifyButton').disabled = true;
+        $('eccKeyStatusText').textContent = 'HTTPS erforderlich';
+      } else {
+        $('eccGenerateButton').disabled = false;
       }
       updateMessageViews();
       runToyCalculation();
