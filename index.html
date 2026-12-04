@@ -271,15 +271,16 @@
 
       <section class="panel" id="panel-ecc" role="tabpanel" aria-labelledby="tab-ecc" hidden>
         <h2 class="subheading" style="margin-top:0">Elliptic Curve Cryptography (ECC)</h2>
-        <p class="intro">ECC verwendet mathematische Eigenschaften elliptischer Kurven für Public-Key-Kryptografie. Diese Demo nutzt die Kurve NIST P-256 (secp256r1) und zeigt zwei wichtige Verfahren: ECDH für den Schlüsselaustausch und ECDSA für digitale Signaturen.</p>
-        <div class="notice"><strong>Kurve und Schlüssel:</strong> P-256 (secp256r1). Die privaten Schlüssel werden nicht exportiert und bleiben im Arbeitsspeicher des Browsers. Ein EC-Schlüssel allein ist noch kein Zertifikat.</div>
+        <p class="intro">ECC verwendet mathematische Eigenschaften elliptischer Kurven für Public-Key-Kryptografie. Diese Demo nutzt jetzt NIST P-384 (secp384r1) – den natürlichen nächsten Schritt nach P-256 – für ECDH-Schlüsselaustausch und ECDSA-Signaturen.</p>
+        <div class="notice"><strong>Aktive Kurve:</strong> NIST P-384 (secp384r1), mit ungefähr 192 Bit klassischer Sicherheitsstärke. Die privaten Schlüssel werden nicht exportiert und bleiben im Arbeitsspeicher des Browsers. Ein EC-Schlüssel allein ist noch kein Zertifikat.</div>
+        <div class="callout"><strong>Einordnung der Kurvengrößen:</strong> P-256 bietet ungefähr 128 Bit, P-384 ungefähr 192 Bit und P-521 ungefähr 256 Bit klassische Sicherheitsstärke. Die Zahl im Namen beschreibt die ungefähre Feld-/Kurvengröße, nicht direkt die Sicherheitsstärke. Diese Demo verwendet P-384 und SHA-384; AES-GCM bleibt bei AES-256. P-521 ist die nächstgrößere NIST-Kurve, falls ein höheres Sicherheitsniveau benötigt wird.</div>
 
         <article class="card">
-          <div class="card-head"><div><h3>ECC-Schlüsselpaare erzeugen</h3><p>ECDH für Schlüsselaustausch und ECDSA für digitale Signaturen.</p></div><div class="key-status" id="eccKeyStatus"><span class="status-light"></span><span id="eccKeyStatusText">Nicht bereit</span></div></div>
+          <div class="card-head"><div><h3>ECC-Schlüsselpaare erzeugen</h3><p>ECDH für Schlüsselaustausch und ECDSA für digitale Signaturen mit P-384.</p></div><div class="key-status" id="eccKeyStatus"><span class="status-light"></span><span id="eccKeyStatusText">Nicht bereit</span></div></div>
           <div class="card-body">
             <button class="btn primary" id="eccGenerateButton" style="width:100%" disabled>ECC-Schlüsselpaare erzeugen</button>
-            <div class="key-specs"><div class="spec"><span>Kurve</span><strong>P-256 / secp256r1</strong></div><div class="spec"><span>Schlüsselaustausch</span><strong>ECDH</strong></div><div class="spec"><span>Signatur</span><strong>ECDSA</strong></div><div class="spec"><span>Signatur-Hash</span><strong>SHA-256</strong></div></div>
-            <p class="muted-note">Es werden zwei unabhängige ECDH-Schlüsselpaare (Alice und Bob) und ein ECDSA-Schlüsselpaar erzeugt. Angezeigt werden ausschließlich öffentliche Schlüssel.</p>
+            <div class="key-specs"><div class="spec"><span>Kurve</span><strong>P-384 / secp384r1</strong></div><div class="spec"><span>Schlüsselaustausch</span><strong>ECDH</strong></div><div class="spec"><span>Signatur</span><strong>ECDSA</strong></div><div class="spec"><span>Signatur-Hash</span><strong>SHA-384</strong></div></div>
+            <p class="muted-note">Es werden zwei unabhängige ECDH-Schlüsselpaare (Alice und Bob) und ein ECDSA-Schlüsselpaar erzeugt. Angezeigt werden ausschließlich öffentliche Schlüssel. P-384-Raw-Public-Keys sind länger als P-256-Schlüssel; ECDSA-Signaturen sind bei P-384 typischerweise 96 Byte lang (r || s).</p>
           </div>
         </article>
 
@@ -297,7 +298,7 @@
             </div>
           </article>
           <article class="card">
-            <div class="card-head"><div><h3>Verschlüsselungsergebnis</h3><p>AES-256-GCM mit einem abgeleiteten Schlüssel</p></div></div>
+            <div class="card-head"><div><h3>Verschlüsselungsergebnis</h3><p>HKDF-SHA-384 und AES-256-GCM mit einem abgeleiteten Schlüssel</p></div></div>
             <div class="card-body">
               <div class="result-tile"><h4>ECDH / HKDF</h4><p id="eccEcdhStatus" aria-live="polite">Warte auf die ECDH-Berechnung.</p></div>
               <div class="key-value"><span class="section-label">HKDF-Salt und AES-IV</span><pre class="value-box" id="eccEcdhMeta">Noch keine Berechnung.</pre></div>
@@ -335,15 +336,15 @@
         <article class="card">
           <div class="card-head"><div><h3>Aufbau eines ECC-Zertifikats</h3><p>Vereinfachte Darstellung eines X.509-v3-Zertifikats</p></div><span>X.509 v3</span></div>
           <div class="card-body">
-            <div class="key-specs"><div class="spec"><span>Subject Public Key</span><strong>EC / P-256</strong></div><div class="spec"><span>Public-Key-Algorithmus</span><strong>id-ecPublicKey</strong></div><div class="spec"><span>Beispiel für CA-Signatur</span><strong>ECDSA / SHA-256</strong></div><div class="spec"><span>Zertifikatsformat</span><strong>DER / PEM</strong></div></div>
+            <div class="key-specs"><div class="spec"><span>Subject Public Key</span><strong>EC / P-384</strong></div><div class="spec"><span>Public-Key-Algorithmus</span><strong>id-ecPublicKey</strong></div><div class="spec"><span>Beispiel für CA-Signatur</span><strong>ECDSA / SHA-384</strong></div><div class="spec"><span>Zertifikatsformat</span><strong>DER / PEM</strong></div></div>
             <div class="flow-block"><div class="flow-title">Wichtige Zertifikatsfelder</div>
               <div class="cert-fields">
                 <div class="cert-field"><strong>01</strong><strong>Subject</strong><span>Identität des Zertifikatsinhabers</span><span>z. B. example.com</span></div>
                 <div class="cert-field"><strong>02</strong><strong>Issuer</strong><span>Ausstellende Zertifizierungsstelle</span><span>z. B. eine öffentliche CA</span></div>
                 <div class="cert-field"><strong>03</strong><strong>Validity</strong><span>Gültigkeitszeitraum</span><span>Not Before / Not After</span></div>
-                <div class="cert-field"><strong>04</strong><strong>SPKI</strong><span>Öffentlicher elliptischer Kurvenschlüssel</span><span>id-ecPublicKey + secp256r1</span></div>
+                <div class="cert-field"><strong>04</strong><strong>SPKI</strong><span>Öffentlicher elliptischer Kurvenschlüssel</span><span>id-ecPublicKey + secp384r1</span></div>
                 <div class="cert-field"><strong>05</strong><strong>Extensions</strong><span>Zusätzliche Verwendungs- und Identitätsangaben</span><span>z. B. Subject Alternative Name</span></div>
-                <div class="cert-field"><strong>06</strong><strong>Signature</strong><span>Signatur über den Zertifikatsinhalt</span><span>z. B. ecdsa-with-SHA256</span></div>
+                <div class="cert-field"><strong>06</strong><strong>Signature</strong><span>Signatur über den Zertifikatsinhalt</span><span>z. B. ecdsa-with-SHA384</span></div>
               </div>
             </div>
             <div class="callout"><strong>Wie funktioniert die Vertrauensprüfung?</strong> Der Browser validiert die Signaturen entlang der Zertifikatskette bis zu einem vertrauenswürdigen Vertrauensanker. Zusätzlich prüft er unter anderem Gültigkeitszeitraum, Hostname, Verwendungszweck und relevante Zertifikatserweiterungen.</div>
@@ -351,7 +352,7 @@
             <p class="muted-note">Dies ist eine schematische Darstellung, kein ausgestelltes oder validiertes X.509-Zertifikat. Die Web-Crypto-API erzeugt Schlüssel und Signaturen, stellt aber keine vollständigen X.509-Zertifikate aus.</p>
           </div>
         </article>
-        <div class="callout"><strong>Zusammenfassung:</strong> ECDH ermöglicht den gemeinsamen Schlüsselaustausch. HKDF leitet daraus einen symmetrischen Schlüssel ab. AES-GCM verschlüsselt die eigentlichen Daten. ECDSA ermöglicht digitale Signaturen. X.509-Zertifikate binden öffentliche Schlüssel an überprüfbare Identitäten.</div>
+        <div class="callout"><strong>Zusammenfassung:</strong> In dieser Demo verwendet ECDH die Kurve P-384 und HKDF-SHA-384 zur Ableitung eines AES-256-GCM-Schlüssels. ECDSA mit SHA-384 demonstriert digitale Signaturen. X.509-Zertifikate binden öffentliche Schlüssel an überprüfbare Identitäten.</div>
       </section>
     </main>
 
@@ -523,7 +524,6 @@
         catch (error) { showToast('Zugriff auf die Zwischenablage ist in diesem Browser nicht verfügbar.'); }
       }
 
-      // Navigation between the four self-contained learning views.
       document.querySelectorAll('.tab').forEach((tab) => {
         tab.addEventListener('click', () => {
           document.querySelectorAll('.tab').forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
@@ -575,10 +575,10 @@
       $('toyReset').addEventListener('click', () => { $('toyMessage').value = '65'; runToyCalculation(); });
 
       async function deriveEccAesKey(privateKey, peerPublicKey, salt, usage) {
-        const sharedSecret = await window.crypto.subtle.deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 256);
+        const sharedSecret = await window.crypto.subtle.deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 384);
         const keyMaterial = await window.crypto.subtle.importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey']);
         return window.crypto.subtle.deriveKey(
-          { name: 'HKDF', hash: 'SHA-256', salt, info: encoder.encode('RSA-ECC-Learning-Demo-AES-GCM-v1') },
+          { name: 'HKDF', hash: 'SHA-384', salt, info: encoder.encode('RSA-ECC-Learning-Demo-AES-GCM-v1') },
           keyMaterial,
           { name: 'AES-GCM', length: 256 },
           false,
@@ -593,9 +593,9 @@
         $('eccEncryptButton').disabled = true; $('eccSignButton').disabled = true; $('eccVerifyButton').disabled = true;
         try {
           const [alice, bob, signing] = await Promise.all([
-            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']),
-            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']),
-            window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
+            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-384' }, false, ['deriveBits']),
+            window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-384' }, false, ['deriveBits']),
+            window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign', 'verify'])
           ]);
           eccState.ecdhA = alice; eccState.ecdhB = bob; eccState.ecdsa = signing; eccState.signature = null;
           const [publicA, publicB, publicEcdsa] = await Promise.all([
@@ -654,7 +654,7 @@
         const button = $('eccSignButton'); button.disabled = true; button.textContent = 'Signiere Nachricht …';
         try {
           const message = encoder.encode($('eccSignMessage').value);
-          const signature = await window.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, eccState.ecdsa.privateKey, message);
+          const signature = await window.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-384' }, eccState.ecdsa.privateKey, message);
           eccState.signature = new Uint8Array(signature);
           $('eccSignatureOutput').textContent = bytesToBase64(eccState.signature);
           $('eccSignStatus').textContent = `Signatur erfolgreich erzeugt (${eccState.signature.length} Byte, Web-Crypto-API-Rohformat).`;
@@ -671,7 +671,7 @@
         const button = $('eccVerifyButton'); button.disabled = true; button.textContent = 'Überprüfe Signatur …';
         try {
           const currentMessage = encoder.encode($('eccSignMessage').value);
-          const valid = await window.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, eccState.ecdsa.publicKey, eccState.signature, currentMessage);
+          const valid = await window.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-384' }, eccState.ecdsa.publicKey, eccState.signature, currentMessage);
           if (valid) {
             $('eccVerifyStatus').textContent = 'GÜLTIG: Die Signatur gehört zu genau dieser Nachricht.'; $('eccVerifyStatus').className = 'success-text';
           } else {
